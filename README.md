@@ -277,6 +277,7 @@ examples/              연습용 예제
 .agents/skills/        스킬 원본
 .agents/claude/        검토 에이전트와 안전장치 원본
 .claude/               설치 명령이 만드는 Claude Code용 사본
+index.html             학생용 공지문 (한국어, 영어)
 dashboard.html         직접 체크하는 진행 현황판
 ```
 
