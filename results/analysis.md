@@ -9,6 +9,9 @@ Status: Pending researcher input. Remove this line when the analysis is ready fo
 
 ## Exploratory findings
 ## Error analysis
+## Debate
+Strongest reading, strongest doubt, measurement problems, and what each led to.
+
 ## Results against the hypothesis
 ## Threats to validity
 ## Conclusion: supported, not supported or unclear

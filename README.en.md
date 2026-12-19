@@ -1,17 +1,17 @@
-# SEALAB Research Agent v0.3
+# SEALAB Research Agent v0.4
 
-A repository template for doing research with Claude Code in six stages, from literature review to paper. The agent helps with the work. People approve the important decisions.
+A repository template for doing research with Claude Code in six stages, from literature review to paper. AI works through a whole stage and improves its own result. A person reads the report and decides what comes next.
 
 한국어 안내: [README.md](README.md)
 
-| Stage | Claude Code command | Main outputs | Human approval |
+| Stage | Claude Code command | Main outputs | Approve after reading |
 |---|---|---|---|
-| 1. Literature review | `/stage1-literature <topic>` | `literature/related-work.md`, `research/gap.md` | Check each reference |
-| 2. Research question | `/stage2-question` | `research/plan.md` | `rq` |
-| 3. Method design | `/stage3-method` | `research/method.md`, `experiments/protocol.md` | `method` |
-| 4. Experiment | `/stage4-experiment <ID>` | `results/runs/`, `results/run-log.md` | `experiment:<ID>` |
-| 5. Analysis | `/stage5-analysis <A> <B>` | `results/analysis.md`, `research/validation.md` | `conclusion` |
-| 6. Paper writing | `/stage6-writing <section>` | `paper/manuscript.tex`, `paper/review.md` | Final text and submission |
+| 1. Literature review | `/stage1-literature <topic>` | `literature/related-work.md`, `research/gap.md` | `stage1` |
+| 2. Research question | `/stage2-question` | `research/plan.md`, `research/candidates.md` | `stage2` |
+| 3. Method design | `/stage3-method` | `research/method.md`, `experiments/protocol.md`, code | `stage3` |
+| 4. Experiment | `/stage4-experiment` | `results/runs/`, `results/dev-log.md` | `stage4` |
+| 5. Analysis | `/stage5-analysis` | `results/analysis.md`, `research/validation.md` | `stage5` |
+| 6. Paper writing | `/stage6-writing` | `paper/manuscript.tex`, `paper/review.md` | Final text and submission |
 
 Type `/research-status` to see where you are and what comes next.
 
@@ -96,21 +96,37 @@ Then type `/research-status` to see the next step.
 | `Kept your .claude/settings.json` | Your settings were kept and the safeguards are not installed. Compare the two files, then run `python tools/setup_agent.py --replace-settings` |
 | `Approval must be typed by a person` | Run the approval command in a separate terminal, outside Claude Code |
 
-## Approvals
+## How it works
 
-The agent only asks. A person records each approval in a separate terminal, for example `python tools/approve.py rq`. If an approved file changes, the approval goes stale and must be given again. The experiment runner refuses to start without current `rq`, `method` and `experiment:<ID>` approvals.
+You type one command. The agent works through the whole stage without stopping to ask. It writes, runs automatic checks, has an independent reviewer agent score the result, and improves the weakest parts, up to three rounds. Then it writes a one-page report, `reports/stageN.md`.
+
+Read the report and choose one:
+
+| Choice | How |
+|---|---|
+| Go on | Run `python tools/approve.py stage1` in a separate terminal, then type the next stage command |
+| Redo | `/stage1-literature redo: add papers from the last three years and make gap 2 more specific` |
+| Go back | Type an earlier stage command with the reason |
+
+Look first at **Choices made for you**, **Weak points** and **Check these yourself**. Earlier versions are kept in `reports/history/`. If an approved file changes, the approval goes stale and must be given again. The scores come from AI and do not guarantee quality, so judge for yourself.
+
+The agent stops early only when an approval is missing, when there is a cost or disclosure risk, when outside code must be installed, or when it needs a file only you have.
+
+Claude Code may still ask you to allow a command. Check it, and if you trust it you can choose not to be asked again.
 
 ## What happens in each stage
 
-1. **Literature review.** Agree on search terms and criteria. Search, read PDFs with page numbers, and describe the gap, including searches that try to disprove it. You decide what the key papers mean. Add references yourself with `python tools/literature.py add <DOI>`.
-2. **Research question.** Compare three to five candidate questions and choose one. Every hypothesis needs a metric and a result that would refute it. You decide the question and why it matters.
-3. **Method design.** Fix the method, data, baselines, metrics, splits and stopping rule before seeing results. An independent reviewer agent looks for leakage and unfair comparisons. You decide the baselines, metrics and splits.
-4. **Experiment.** Each experiment has a config, `experiments/<ID>.json`. Run `python tools/run_experiment.py experiments/<ID>.json`. Every attempt is kept, including failures. Develop on validation data. Use the test set once.
-5. **Analysis.** `python tools/analyze_runs.py summary` counts all attempts. `python tools/analyze_runs.py compare <A> <B> --metric map` gives the paired difference, a 95% interval and a p-value. Report negative results and changes of direction. You decide what the results mean.
-6. **Paper writing.** Link each claim to evidence with `% CLAIM: CLAIM1`. Run `python tools/check_paper.py --online`. The reviewer agent reports problems in `paper/review.md`. You decide the contribution, wording and submission, and disclose AI use as the venue requires.
+1. **Literature review.** Searches in rounds until nothing new appears, follows citations both ways, reads open-access PDFs and compares evidence by theme. It then tries to disprove each gap. Put paywalled PDFs in `literature/private/` first. Approving adds the reference candidates to `references.bib`.
+2. **Research question.** Develops five different candidates, searches for work that already answers them, improves and ranks them. The best becomes `research/plan.md`. The others stay in `research/candidates.md`, so you can type `/stage2-question redo: use candidate 3`.
+3. **Method design.** Starts from the simplest experiment that answers the question, argues for and against the plan, fixes data, baselines, metrics and number of tries, records predictions, and writes tested code and configs. One approval covers the method and all configs.
+4. **Experiment.** Runs baselines first, then changes one thing at a time on validation data. Every attempt is kept. Going on uses the test set once, so redo first if anything is wrong.
+5. **Analysis.** Runs the final test once, computes paired differences with 95% intervals, groups at least twenty errors, and debates the strongest reading, the strongest doubt and measurement problems.
+6. **Paper writing.** Fixes the contribution in one sentence, then writes a full draft. Checks citations, evidence links and whether each number exists in the results. Rewrite the draft from your own point of view. Authors decide about submission.
+
+The methods draw on [academic-research-skills](https://github.com/Imbad0202/academic-research-skills), [AI-Scientist-v2](https://github.com/SakanaAI/AI-Scientist-v2), [Agent Laboratory](https://github.com/SamuelSchmidgall/AgentLaboratory), [autoresearch](https://github.com/karpathy/autoresearch), [AutoResearchClaw](https://github.com/aiming-lab/AutoResearchClaw) and [AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-research-SKILLs). No text or code was copied.
 
 ## Safeguards and limits
 
-Claude Code is blocked from recording approvals, editing original data or run records, and adding references. It must ask before commits, pushes, installing outside code or reusing the test set. These rules reduce mistakes. They are not a security boundary, so keep sensitive data out of this folder.
+Claude Code is blocked from recording approvals, editing original data, run records or `references.bib`. The experiment runner refuses unapproved experiments, more runs than `max_runs`, and the test set before stage 4 is approved. It must ask before commits, pushes, installing outside code or reusing the test set. These rules reduce mistakes. They are not a security boundary, so keep sensitive data out of this folder.
 
 Rules for agents are in [AGENTS.md](AGENTS.md). Design reasons are in [Design.md](Design.md).

@@ -1,16 +1,16 @@
-# SEALAB Research Agent v0.3
+# SEALAB Research Agent v0.4
 
-Claude Code와 함께 문헌조사부터 논문 집필까지 여섯 단계로 연구를 수행하는 저장소 템플릿. 실행은 에이전트가 돕고, 중요한 결정은 사람이 승인.
+Claude Code와 함께 문헌조사부터 논문 집필까지 여섯 단계로 연구를 수행하는 저장소 템플릿. 한 단계는 AI가 끝까지 수행하고 스스로 보완하며, 다음으로 갈지는 사람이 결과를 보고 결정.
 
 English guide: [README.en.md](README.en.md)
 
-| Stage | Claude Code 명령 | 주요 산출물 | 사람의 승인 |
+| Stage | Claude Code 명령 | 주요 산출물 | 결과를 본 뒤 승인 |
 |---|---|---|---|
-| [1. Literature review](#1-literature-review) | `/stage1-literature` | `literature/related-work.md`, `research/gap.md` | 참고문헌 확인 |
-| [2. Research question](#2-research-question) | `/stage2-question` | `research/plan.md` | `rq` |
-| [3. Method design](#3-method-design) | `/stage3-method` | `research/method.md`, `experiments/protocol.md` | `method` |
-| [4. Experiment](#4-experiment) | `/stage4-experiment` | `results/runs/`, `results/run-log.md` | `experiment:<ID>` |
-| [5. Analysis](#5-analysis) | `/stage5-analysis` | `results/analysis.md`, `research/validation.md` | `conclusion` |
+| [1. Literature review](#1-literature-review) | `/stage1-literature` | `literature/related-work.md`, `research/gap.md` | `stage1` |
+| [2. Research question](#2-research-question) | `/stage2-question` | `research/plan.md`, `research/candidates.md` | `stage2` |
+| [3. Method design](#3-method-design) | `/stage3-method` | `research/method.md`, `experiments/protocol.md`, 코드 | `stage3` |
+| [4. Experiment](#4-experiment) | `/stage4-experiment` | `results/runs/`, `results/dev-log.md` | `stage4` |
+| [5. Analysis](#5-analysis) | `/stage5-analysis` | `results/analysis.md`, `research/validation.md` | `stage5` |
 | [6. Paper writing](#6-paper-writing) | `/stage6-writing` | `paper/manuscript.tex`, `paper/review.md` | 최종 원고와 투고 |
 
 현재 위치와 다음 할 일 확인: `/research-status`
@@ -82,6 +82,8 @@ claude
 3. `/research-status` 입력, 여섯 단계가 나오면 준비 완료
 4. `/stage1-literature <연구 주제>`로 시작
 
+단계가 실행되는 동안 Claude Code가 명령 실행을 허락해 달라고 물을 수 있음. 내용을 확인하고 믿을 수 있는 명령이면 다시 묻지 않도록 선택 가능
+
 처음이라면 [예제 실험](examples/traceability/README.md)으로 먼저 연습
 
 ### 매번 시작할 때
@@ -105,158 +107,135 @@ claude
 | `Kept your .claude/settings.json` 출력 | 기존 설정을 보존한 상태로 안전장치 미설치. 설정을 비교한 뒤 `python tools/setup_agent.py --replace-settings` 실행 |
 | `Approval must be typed by a person` | 승인 명령을 Claude Code 밖의 별도 터미널에서 실행 |
 
-## How approvals work
+## How it works
 
-- 에이전트는 승인을 요청만 하고, **승인 기록은 사람이 별도 터미널에서 직접 입력**
-- 예: `python tools/approve.py rq`
-- 승인 뒤 해당 파일이 바뀌면 승인이 자동으로 무효(stale)가 되어 다시 승인 필요
-- `rq`, `method`, `experiment:<ID>` 승인이 없으면 실험 도구가 실행을 거부
-- 승인 현황: `python tools/approve.py status`
+**한 단계의 흐름**
+
+1. 학생이 명령을 한 번 입력
+2. AI가 중간에 묻지 않고 단계를 끝까지 수행
+3. 스스로 품질 개선: 작성 → 자동 점검 → 독립 검토 AI의 채점 → 낮은 항목 보완, 최대 3회
+4. 한 쪽짜리 보고서 `reports/stageN.md` 작성
+
+**보고서를 읽고 셋 중 하나 선택**
+
+| 선택 | 방법 |
+|---|---|
+| 다음으로 진행 | 별도 터미널에서 `python tools/approve.py stage1` 실행 후 다음 단계 명령 입력 |
+| 고쳐서 다시 | `/stage1-literature redo: 최근 3년 논문을 더 찾고 공백 2번을 구체적으로` |
+| 이전 단계로 | 이전 단계 명령을 이유와 함께 입력 |
+
+- 보고서에서 먼저 볼 곳: **Choices made for you** (AI가 대신 정한 것과 다른 선택지), **Weak points**, **Check these yourself**
+- 다시 수행해도 이전 결과는 `reports/history/`에 보존
+- 승인한 파일이 바뀌면 승인이 무효(stale)가 되어 다시 승인 필요
+- 점수는 AI가 매긴 값. 품질을 보장하지 않으므로 판단은 직접
+- 다음 단계로 가기 전 [연구 윤리 체크리스트](ETHICS.md) 확인
+
+**AI가 도중에 멈추는 경우:** 승인 누락, 비용이나 자료 공개 위험, 외부 코드 설치, 학생만 가진 파일이 꼭 필요한 때
 
 ---
 
 ## 1. Literature review
 
-**목표:** 검증된 논문 목록과 설명 가능한 연구 공백
-
 ```text
 /stage1-literature software traceability link recovery
 ```
 
-**진행**
-1. 검색어와 선정 기준을 제안받고 확정
-2. OpenAlex와 Semantic Scholar 검색, 제외 이유 기록
-3. 확보한 PDF의 본문 분석, 쪽 번호와 함께 정리
-4. 연구 공백 작성, 공백을 반박하는 검색까지 수행
+**AI가 하는 일**
+- 검색어와 선정 기준을 정하고, 새 논문이 나오지 않을 때까지 여러 차례 검색
+- 핵심 논문의 인용을 앞뒤로 추적, 공개 PDF를 받아 본문 분석
+- 주제별로 지지하는 근거와 반박하는 근거 비교
+- 연구 공백 후보를 세우고, 이를 반박하는 검색으로 검증
 
-**직접 할 일**
-- PDF 준비 후 분석 요청: `python tools/literature.py analyze paper.pdf`
-- 참고문헌 추가: 별도 터미널에서 `python tools/literature.py add <DOI>` 실행, 논문과 대조 후 `yes` 입력
+**미리 하면 좋은 일:** 유료 논문 PDF를 `literature/private/`에 넣기. 없으면 초록만 읽은 논문으로 표시
 
-**사람의 결정:** 선정 기준, 핵심 논문의 해석
+**학생이 볼 것:** 빠진 핵심 논문, 공백의 중요성. 승인하면 참고문헌 후보가 `literature/references.bib`에 추가
 
-**완료 기준**
-- 모든 발견에 쪽 번호 표시, 초록만 읽은 논문 구분
-- 모든 인용이 `literature/references.bib`에 존재
-
-**참고 저장소:** [academic-research-skills](https://github.com/Imbad0202/academic-research-skills)
+**참고한 방법:** [academic-research-skills](https://github.com/Imbad0202/academic-research-skills)의 근거 비교표와 반론 검토
 
 ## 2. Research question
-
-**목표:** 검증도 반박도 가능한 연구 질문과 가설
 
 ```text
 /stage2-question
 ```
 
-**진행**
-1. 연구 공백에서 후보 질문 3~5개 제안
-2. 질문마다 근거 논문, 답이 되는 결과, 반박이 되는 결과, 필요한 자원 비교
-3. 선택한 질문으로 `research/plan.md` 작성
+**AI가 하는 일**
+- 서로 다른 관점에서 질문 후보 5개 작성
+- 후보마다 기존 연구를 검색하며 2회 이상 보완
+- 새로움, 중요성, 검증 가능성, 실행 가능성을 비교해 순위 결정
+- 1순위로 `research/plan.md` 작성, 나머지는 `research/candidates.md`에 보존
 
-**사람의 결정:** 최종 연구 질문과 그 중요성
+**학생이 볼 것:** 이 질문이 왜 중요한지 AI 없이 설명할 수 있는지. 다른 후보를 원하면 `/stage2-question redo: 3번 후보로`. 지도교수와 함께 승인 권장
 
-**승인:** 지도교수와 `research/plan.md` 검토 후 `python tools/approve.py rq`
-
-**완료 기준:** 가설마다 비교 대상, 지표, 예상 방향, 반박 조건 명시
-
-**참고 저장소:** [AI-Scientist-v2](https://github.com/SakanaAI/AI-Scientist-v2)
+**참고한 방법:** [AI-Scientist-v2](https://github.com/SakanaAI/AI-Scientist-v2)의 검색과 반복 보완
 
 ## 3. Method design
-
-**목표:** 결과를 보기 전에 확정한, 다른 사람도 실행할 수 있는 실험 계획
 
 ```text
 /stage3-method
 ```
 
-**진행**
-1. 방법, 데이터셋, 베이스라인, 실험 설계를 차례로 작성
-2. 독립 검토 에이전트(`independent-reviewer`)가 데이터 누출과 불공정 비교 점검
-3. 실험마다 설정 파일 `experiments/<ID>.json` 작성
+**AI가 하는 일**
+- 질문에 답할 수 있는 가장 단순한 실험부터 설계
+- 제안하는 역할과 반박하는 역할로 나누어 계획 검토
+- 데이터, 베이스라인, 지표, 시드, 통계, 시도 횟수 확정
+- 결과 예측을 미리 기록, 코드와 실험 설정 작성 후 시험
 
-**사람의 결정:** 비교 대상, 평가 지표, 데이터 분할
+**학생이 볼 것:** 비교의 공정성, 예상 시간과 비용. 승인 한 번으로 방법과 모든 실험 설정을 함께 승인
 
-**승인:** `research/method.md`, `datasets/catalog.md`, `experiments/protocol.md` 검토 후 `python tools/approve.py method`
-
-**완료 기준**
-- 주 지표 하나, 시드, 통계 분석, 중단 조건 확정
-- 데이터 분할 목록을 파일로 고정
-
-**참고 저장소:** [Agent Laboratory](https://github.com/SamuelSchmidgall/AgentLaboratory)
+**참고한 방법:** [Agent Laboratory](https://github.com/SamuelSchmidgall/AgentLaboratory)의 역할별 토론과 단순한 설계
 
 ## 4. Experiment
 
-**목표:** 실패까지 모두 남긴, 재현 가능한 실행 기록
-
 ```text
-/stage4-experiment BM25
+/stage4-experiment
 ```
 
-**진행**
-1. 실행 전 점검: `python tools/run_experiment.py experiments/<ID>.json --check`
-2. 승인 후 시드별 실행: `python tools/run_experiment.py experiments/<ID>.json`
-3. 명령, 시드, 입력 해시, Git 커밋, 환경, 출력, 지표를 자동 저장
+**AI가 하는 일**
+- 베이스라인부터 실행해 알려진 성능과 비교
+- 검증셋에서 한 번에 하나씩 바꾸며 유지 또는 폐기
+- 실패 원인 분류와 수정, 지나치게 좋은 결과의 원인 조사
+- 최종 코드로 모든 시드 실행, 모든 시도 기록
 
-**사람의 결정:** 지표, 예산, 중단 조건
+**학생이 볼 것:** 예측과 결과의 차이, 시도 횟수, AI가 작성한 코드
 
-**승인:** 설정 파일 확인 후 `python tools/approve.py experiment:<ID>`
+**주의:** 승인하면 5단계에서 테스트셋을 한 번 사용. 고칠 점이 있으면 승인 전에 `redo`
 
-**지킬 것**
-- 개발과 반복은 검증셋(`validation`)에서만 수행
-- 테스트셋(`test`)은 마지막에 한 번만 사용, 재사용 시 `--rerun-test "이유"` 필요
-- 실행 시간 상한은 `research.yaml`의 `max_experiment_hours`
-
-**참고 저장소:** [autoresearch](https://github.com/karpathy/autoresearch)
+**참고한 방법:** [autoresearch](https://github.com/karpathy/autoresearch)의 한 번에 하나씩 바꾸는 실험과 단순함 우선
 
 ## 5. Analysis
 
-**목표:** 근거보다 강하지 않은 결론
-
 ```text
-/stage5-analysis BM25 PROPOSED
+/stage5-analysis
 ```
 
-**진행**
-1. 전체 시도와 성공 횟수 집계: `python tools/analyze_runs.py summary`
-2. 짝지은 비교: `python tools/analyze_runs.py compare BM25 PROPOSED --metric map`
-3. 오류 사례 검토, 불리한 결과와 타당성 위협 정리
-4. 근거 연결 점검: `python tools/validate.py`
+**AI가 하는 일**
+- 승인된 최종 실험을 테스트셋에서 한 번 실행
+- 짝지은 비교, 95% 신뢰구간, 효과 크기 계산
+- 오류 20개 이상을 원인별로 분류
+- 가장 강한 해석, 가장 강한 의심, 측정 문제의 세 관점에서 토론
+- 주장마다 근거 연결 점검
 
-**사람의 결정:** 결과의 의미, 진행·보완·방향 전환 여부
+**학생이 볼 것:** 결과의 의미, 다른 설명의 가능성. 집필, 보완, 방향 전환 중 무엇이 맞는지
 
-**승인:** `results/analysis.md` 검토 후 `python tools/approve.py conclusion`
-
-**완료 기준**
-- 모든 수치에 출처 파일 표시
-- 계획한 분석과 나중에 떠올린 분석 구분
-- 방향 전환 횟수와 이유를 `logs/decisions.md`에 기록
-
-**참고 저장소:** [AutoResearchClaw](https://github.com/aiming-lab/AutoResearchClaw)
+**참고한 방법:** [AutoResearchClaw](https://github.com/aiming-lab/AutoResearchClaw)의 여러 관점 토론과 실패 원인 분류
 
 ## 6. Paper writing
 
-**목표:** 주장마다 근거를 확인할 수 있는 원고
-
 ```text
-/stage6-writing introduction
+/stage6-writing
 ```
 
-**진행**
-1. 기여와 목차 합의 후 절별 초안 작성
-2. 주장마다 `% CLAIM: CLAIM1` 표시로 근거 연결
-3. 인용과 근거 점검: `python tools/check_paper.py --online`
-4. 독립 검토 에이전트의 심사 의견을 `paper/review.md`에 정리
+**AI가 하는 일**
+- 기여를 한 문장으로 정하고 대표 그림과 결과 표부터 작성
+- 전체 초안 작성, 주장마다 근거 표시
+- 인용, 근거, **원고의 숫자가 실제 결과에 있는지** 점검
+- 심사자 관점의 검토와 보완
 
-**사람의 결정:** 기여, 주장의 범위, 최종 문장, 저자, 투고
+**학생이 할 것:** 초안을 자기 관점으로 다시 쓰기, 인용한 논문을 모두 직접 열어 보기, 저자와 투고 결정. 별도 승인 명령 없음
 
-**완료 기준**
-- `check_paper.py` 오류 없음
-- 목표 학회의 최신 정책에 맞춘 AI 사용 공개 문구 포함
-- 저자 모두가 내용을 설명 가능
-- [연구 윤리 체크리스트](ETHICS.md)의 모든 항목 확인
+**참고한 방법:** [AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-research-SKILLs)의 한 문장 기여와 작성 순서, [AutoResearchClaw](https://github.com/aiming-lab/AutoResearchClaw)의 수치 대조
 
-**참고 저장소:** [AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-research-SKILLs)
+> 참고 저장소의 문구나 코드는 복사하지 않고 방법만 참고해 새로 작성. 사람의 확인 없이 계속 진행하는 방식은 채택하지 않음
 
 ---
 
@@ -265,12 +244,13 @@ claude
 ```text
 research.yaml          연구 정보와 실험 상한
 literature/            1단계  검색 기록, 문헌 정리, 참고문헌
-research/              2, 3, 5단계  공백, 계획, 방법, 근거 연결, 검증
+research/              1, 2, 3, 5단계  공백, 질문 후보, 계획, 방법, 근거 연결, 검증
 datasets/              3단계  데이터 목록 (원본은 raw/, Git 제외)
 experiments/           3, 4단계  실험 계획과 설정 파일
 src/                   3, 4단계  제안 방법과 베이스라인 코드
 results/               4, 5단계  실행 기록과 분석
 paper/                 6단계  원고와 검토 의견
+reports/               단계별 결과 보고서와 이전 버전
 logs/                  승인과 결정 기록
 tools/                 단계별 명령줄 도구
 examples/              연습용 예제
@@ -283,7 +263,8 @@ dashboard.html         직접 체크하는 진행 현황판
 
 ## Safeguards and limits
 
-- **차단:** 에이전트의 승인 기록, 원본 데이터 수정, 실행 기록 수정, 참고문헌 자동 추가
+- **차단:** 에이전트의 승인 기록, 원본 데이터 수정, 실행 기록 수정, `references.bib` 직접 수정
+- **실행 거부:** 승인 없는 실험, 정한 횟수(`max_runs`)를 넘는 실험, 4단계 승인 전의 테스트셋 사용
 - **확인 요청:** Git 커밋과 푸시, 외부 코드 설치, 테스트셋 재사용
 - **한계:** 실수를 줄이는 장치이며 완전한 보안 장치는 아님. 민감한 데이터는 이 폴더에 두지 않기
 - **API 키:** 검색 도구는 키 없이 사용 가능, 요청이 많으면 `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY` 환경 변수 설정

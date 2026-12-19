@@ -10,18 +10,44 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG = "logs/approvals.md"
 PENDING = "Pending researcher input"
 GATES = {
+    "literature": ["literature/related-work.md", "research/gap.md"],
     "rq": ["research/plan.md"],
     "method": ["research/method.md", "datasets/catalog.md", "experiments/protocol.md"],
+    "validation-results": ["reports/stage4.md"],
     "conclusion": ["results/analysis.md"],
 }
+STAGES = {"stage1": ["literature"], "stage2": ["rq"], "stage3": ["method"],
+          "stage4": ["validation-results"], "stage5": ["conclusion"]}
 HEADER = ("# Approvals\n\n"
-          "Written only by `python tools/approve.py <gate>` in a person's own terminal.\n"
+          "Written only by `python tools/approve.py <stage or gate>` in a person's own terminal.\n"
           "An approval goes stale when an approved file changes.\n\n"
           "| Date (UTC) | Gate | Approver | Files | Note |\n|---|---|---|---|---|\n")
 
 
+def expand(name, root=ROOT):
+    """Gates covered by one end-of-stage decision. Stage 3 also covers every experiment config."""
+    if name not in STAGES:
+        return [name]
+    gates = list(STAGES[name])
+    if name == "stage3":
+        gates += experiments(root)
+    return gates
+
+
+def experiments(root=ROOT):
+    return ["experiment:" + p.stem for p in sorted((root / "experiments").glob("*.json"))]
+
+
+def stage_state(name, root=ROOT):
+    """approved, stale or missing for everything a stage decision covers."""
+    states = {state(gate, root) for gate in expand(name, root)}
+    if name == "stage3" and not experiments(root):
+        states.add("missing")
+    return next(s for s in ("stale", "missing", "approved") if s in states)
+
+
 def files_for(gate):
-    """rq, method, conclusion, experiment:<ID> or data:<path>."""
+    """literature, rq, method, validation-results, conclusion, experiment:<ID> or data:<path>."""
     if gate in GATES:
         return GATES[gate]
     kind, _, name = gate.partition(":")
@@ -29,7 +55,8 @@ def files_for(gate):
         return [f"experiments/{name}.json"]
     if kind == "data" and name:
         return [name]
-    raise ValueError("Gate must be rq, method, conclusion, experiment:<ID> or data:<path>")
+    raise ValueError("Use stage1 to stage5, a single gate (" + ", ".join(GATES)
+                     + ", experiment:<ID>) or data:<path>")
 
 
 def digest(path):
@@ -88,31 +115,67 @@ def record(gate, approver, note="", root=ROOT, now=None):
                    encoding="utf-8")
 
 
+def new_references():
+    try:
+        from .literature import new_candidates
+    except ImportError:
+        from literature import new_candidates
+    return new_candidates()
+
+
+def accept_references():
+    try:
+        from .literature import accept
+    except ImportError:
+        from literature import accept
+    accept()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("gate", help="status, rq, method, conclusion, experiment:<ID>, data:<path>")
+    parser.add_argument("gate", help="status, stage1 to stage5, or one gate such as rq, experiment:<ID>, data:<path>")
     parser.add_argument("--by", help="approver name")
     parser.add_argument("--note", default="")
     args = parser.parse_args()
     if args.gate == "status":
-        gates = list(GATES) + [g for g in read_log() if g not in GATES]
-        for gate in gates:
-            print(f"{gate}: {state(gate)}")
+        for stage in STAGES:
+            print(f"{stage}: {stage_state(stage)}")
+            for gate in expand(stage):
+                print(f"  {gate}: {state(gate)}")
+        for gate in read_log():
+            if gate.startswith("data:"):
+                print(f"{gate}: {state(gate)}")
         return
+    if args.gate == "stage6":
+        parser.error("Stage 6 needs no approval here. The authors decide about submission.")
     try:
-        files = snapshot(args.gate)
+        gates = expand(args.gate)
+        if args.gate == "stage3" and not experiments():
+            raise ValueError("No experiments/<ID>.json yet")
+        files = [f for gate in gates for f in snapshot(gate)]
+        references = new_references() if "literature" in gates else []
     except ValueError as error:
         parser.error(str(error))
     if not sys.stdin.isatty():
         parser.error("Approval must be typed by a person in a terminal. "
                      "An agent should ask the researcher to run this command.")
+    if re.fullmatch("stage[1-5]", args.gate) and (ROOT / f"reports/{args.gate}.md").is_file():
+        print(f"Report to read first: reports/{args.gate}.md")
     print("You are approving:", *(f"  {k}" for k in files), sep="\n")
+    if references:
+        print(f"and adding {len(references)} references to literature/references.bib:",
+              *(f"  {title} ({doi})" for title, doi in references), sep="\n")
     by = args.by or input("Approver name: ")
     if input("Have you read these files? Type yes to approve: ").strip() != "yes":
         print("Not approved.")
         return
-    record(args.gate, by, args.note)
-    print(f"Recorded {args.gate} in {LOG}")
+    if not by.strip():
+        parser.error("Approver name is required")
+    for gate in gates:
+        record(gate, by, args.note)
+    if references:
+        accept_references()
+    print(f"Recorded {', '.join(gates)} in {LOG}")
 
 
 if __name__ == "__main__":

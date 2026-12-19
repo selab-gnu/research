@@ -1,4 +1,4 @@
-"""Check citations and claim links in paper/*.tex before human review."""
+"""Check citations, claim links and numbers in paper/*.tex before human review."""
 import argparse
 import difflib
 import json
@@ -44,6 +44,50 @@ def check(tex, bib, nodes):
     return errors, warnings
 
 
+def result_values(root=ROOT):
+    """Numbers stored in results/: run metrics, summary.json and compare-*.json. Demo results are left out."""
+    values = []
+
+    def collect(item):
+        if isinstance(item, dict):
+            for key, value in item.items():
+                if key != "per_item":
+                    collect(value)
+        elif isinstance(item, list):
+            for value in item:
+                collect(value)
+        elif isinstance(item, (int, float)) and not isinstance(item, bool):
+            values.append(float(item))
+
+    base = root / "results"
+    for path in [*base.glob("runs/*/*/metrics.json"), *base.glob("*.json")]:
+        try:
+            collect(json.loads(path.read_text(encoding="utf-8")))
+        except ValueError:
+            continue
+    return values
+
+
+COMMON = {"0.05", "0.01", "0.001", "0.95", "0.5", "95%"}
+
+
+def unmatched_numbers(text, values):
+    """Decimals and percentages that match no stored result after rounding."""
+    text = re.sub(r"\\(?:[A-Za-z]*cite[A-Za-z]*|ref|label|includegraphics|vspace|hspace|url|href|usepackage|documentclass)"
+                  r"\*?(?:\[[^\]]*\])*\{[^}]*\}", " ", text)
+    text = re.sub(r"[\d.]+\s*\\?(?:textwidth|linewidth|columnwidth|cm|mm|pt|em|ex)\b", " ", text).replace("\\%", "%")
+    missing = []
+    for match in re.finditer(r"(?<![\w.@/])(\d+\.\d+|\d+(?=\s?%))(?![\w.]*\.\d)(\s?%)?", text):
+        number, percent = match[1], bool(match[2])
+        shown = number + ("%" if percent else "")
+        half = .5 * 10 ** -len(number.partition(".")[2]) + 1e-9
+        scales = (1, 100)
+        if shown not in COMMON and shown not in missing and \
+                not any(abs(abs(v) * s - float(number)) <= half for v in values for s in scales):
+            missing.append(shown)
+    return missing
+
+
 def plain(title):
     return " ".join(re.sub(r"\\[A-Za-z]+|[^\w\s]", " ", title.lower()).split())
 
@@ -73,6 +117,8 @@ def main():
     bib = (ROOT / "literature/references.bib").read_text(encoding="utf-8")
     nodes = json.loads((ROOT / "research/evidence.json").read_text(encoding="utf-8"))["nodes"]
     errors, warnings = check(tex, bib, nodes)
+    warnings += [f"Number not found in results/: {n}. Trace it to a source or remove it."
+                 for n in unmatched_numbers(strip_comments(tex), result_values())]
     if args.online:
         errors += check_online(bib)
     for line in errors:

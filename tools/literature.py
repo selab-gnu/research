@@ -1,14 +1,13 @@
-"""Local paper inspection and reviewed Crossref imports."""
+"""Local paper inspection, checked candidate references and reviewed imports."""
 import argparse
 import hashlib
 import io
 import json
 import re
 import sys
+import urllib.request
 from pathlib import Path
 from urllib.parse import quote
-
-from pypdf import PdfReader
 
 if __package__:
     from .search import ROOT, get
@@ -32,6 +31,7 @@ def normalize(value):
 
 
 def analyze(path):
+    from pypdf import PdfReader  # only this command needs the package
     data = path.read_bytes()
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted and not reader.decrypt(""):
@@ -118,12 +118,104 @@ def import_reference(value, path):
         file.write("\n" + entry)
 
 
+MAX_PDF = 50 * 1024 * 1024
+
+
+def fetch(url, folder=None):
+    """Download one open-access PDF into literature/private, which Git ignores."""
+    if not url.lower().startswith("https://"):
+        raise ValueError("Use an https link from the pdf field of literature/search.json")
+    request = urllib.request.Request(url, headers={"User-Agent": "SEALABResearchAgent/0.4"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read(MAX_PDF + 1)
+    if len(data) > MAX_PDF:
+        raise ValueError("Larger than 50 MB")
+    if b"%PDF-" not in data[:1024]:
+        raise ValueError("Not a PDF. The publisher may ask for a login; the researcher can download it.")
+    target = (folder or LIB / "private") / (hashlib.sha256(data).hexdigest()[:16] + ".pdf")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    return target
+
+
+def dois(text):
+    return {re.sub(r"^https?://(?:dx\.)?doi\.org/", "", d.strip().lower())
+            for d in re.findall(r'\bdoi\s*=\s*[{"]([^}"]+)', text, re.I)}
+
+
+def read(path):
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def add_candidate(value, folder=None):
+    """Store a Crossref record for later review by a person. Returns the citation key and title."""
+    folder = folder or LIB
+    doi = normalize(value)
+    item = get("https://api.crossref.org/works/" + quote(doi, safe=""))["message"]
+    key, entry = bibtex(doi, item)
+    path = folder / "candidates.bib"
+    if doi not in dois(read(path)) | dois(read(folder / "references.bib")):
+        if not path.is_file():
+            path.write_text("% Found by the agent and matched with Crossref. Not yet accepted by a person.\n",
+                            encoding="utf-8")
+        with path.open("a", encoding="utf-8") as file:
+            file.write("\n" + entry)
+    return key, item["title"][0].strip()
+
+
+def new_entries(folder=None):
+    """Candidate entries that are not in references.bib yet."""
+    folder = folder or LIB
+    known = dois(read(folder / "references.bib"))
+    parts = re.split(r"(?m)^(?=@)", read(folder / "candidates.bib"))[1:]
+    return [p.strip() + "\n" for p in parts if not dois(p) & known]
+
+
+def new_candidates(folder=None):
+    result = []
+    for entry in new_entries(folder):
+        title = re.search(r"(?m)^\s*title = \{+(.*?)\}+,?$", entry)
+        result.append((title[1] if title else "?", next(iter(dois(entry)), "no DOI")))
+    return result
+
+
+def accept(folder=None):
+    """Copy reviewed candidates to references.bib. Called after a person typed yes."""
+    folder = folder or LIB
+    entries = new_entries(folder)
+    with (folder / "references.bib").open("a", encoding="utf-8") as file:
+        file.writelines("\n" + entry for entry in entries)
+    return len(entries)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("analyze").add_argument("pdf", type=Path, nargs="+")
     commands.add_parser("add").add_argument("doi")
+    commands.add_parser("candidate", help="check DOIs with Crossref and keep them for review") \
+        .add_argument("doi", nargs="+")
+    commands.add_parser("fetch", help="download open-access PDFs listed by tools/search.py") \
+        .add_argument("url", nargs="+")
+    commands.add_parser("accept", help="a person accepts the candidates")
     args = parser.parse_args()
+    if args.command in {"candidate", "fetch"}:
+        failed = False
+        for value in args.doi if args.command == "candidate" else args.url:
+            try:
+                print(*(add_candidate(value) if args.command == "candidate" else [fetch(value)]), sep="  ")
+            except Exception as error:
+                failed = True
+                print(f"FAILED {value}: {type(error).__name__}: {error}")
+        raise SystemExit(int(failed))
+    if args.command == "accept":
+        if not sys.stdin.isatty():
+            parser.error("A person accepts references. Run this command in your own terminal.")
+        found = new_candidates()
+        print(*(f"{title} ({doi})" for title, doi in found), sep="\n")
+        if found and input("Accept these references? Type yes: ").strip() == "yes":
+            print(f"Added {accept()} references to literature/references.bib")
+        return
     if args.command == "add":
         if not sys.stdin.isatty():
             parser.error("A person must check the reference. Run this command in your own terminal.")

@@ -36,6 +36,9 @@ def load(path, root=ROOT):
         raise ValueError("command must use {out}, the folder where metrics.json is written")
     if not config["seeds"] or not all(isinstance(s, int) for s in config["seeds"]):
         raise ValueError("seeds must be a list of integers")
+    most = config.get("max_runs")
+    if most is not None and (not isinstance(most, int) or most < len(config["seeds"])):
+        raise ValueError("max_runs must be a whole number, at least the number of seeds")
     limit = max_hours(root)
     if not 0 < config["timeout_hours"] <= limit:
         raise ValueError(f"timeout_hours must be above 0 and at most {limit} (research.yaml)")
@@ -54,9 +57,15 @@ def blockers(config, path, root=ROOT):
     expected = (root / "experiments" / (config["id"] + ".json")).resolve()
     if Path(path).resolve() != expected:
         return [f"Save the config as experiments/{config['id']}.json"]
+    gates = ["rq", "method", "experiment:" + config["id"]]
+    if config["split"] == "test":
+        gates.append("validation-results")  # a person has seen stage 4 before the test set is used
     reasons = [f"{gate} approval is {state(gate, root)}"
-               for gate in ("rq", "method", "experiment:" + config["id"])
+               for gate in gates
                if state(gate, root) != "approved"]
+    used = len(list((root / "results/runs" / config["id"]).glob("*/meta.json")))
+    if config.get("max_runs") and used + len(config["seeds"]) > config["max_runs"]:
+        reasons.append(f"max_runs is {config['max_runs']} and {used} runs were already used")
     return reasons
 
 

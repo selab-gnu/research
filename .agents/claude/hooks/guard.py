@@ -10,8 +10,9 @@ from pathlib import Path
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "research.yaml").is_file())
 LOCKED = {
-    "logs/approvals.md": "Approvals are recorded by a person with: python tools/approve.py <gate>",
+    "logs/approvals.md": "Approvals are recorded by a person with: python tools/approve.py <stage>",
     "datasets/raw": "Original data stays unchanged. Work on a copy in datasets/processed.",
+    "literature/references.bib": "Keep new references with: python tools/literature.py candidate <doi>. A person accepts them.",
     "results/runs": "Run records are written only by tools/run_experiment.py.",
     "results/run-log.md": "The run log is written only by tools/run_experiment.py.",
 }
@@ -90,8 +91,8 @@ def decide(tool, data, root=ROOT):
             r"\s*\S*python[\d.]*\s+(?:\./)?tools/approve\.py\s+(?:status|--help|-h)\s*", command) \
             and not re.match(r"\s*(?:cat|grep|head|less|git (?:diff|log|show))\b[^|;&>]*$", command):
         return "deny", LOCKED["logs/approvals.md"]
-    if re.search(r"literature\.py\s+add\b", command):
-        return "deny", "A person checks each reference in their own terminal: python tools/literature.py add <doi>"
+    if re.search(r"literature\.py\s+(?:add|accept)\b", command):
+        return "deny", "A person accepts references. Keep them with: python tools/literature.py candidate <doi>"
     changed = list(changed_paths(command, root))
     for places, decision in ((LOCKED, "deny"), (REVIEW, "ask")):
         for place, reason in places.items():

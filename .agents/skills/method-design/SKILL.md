@@ -13,4 +13,4 @@ Approved research/plan.md, literature/related-work.md.
 ## Output
 `research/method.md`, code in `src/`
 ## Checks
-Each step maps to an RQ. A later change needs a note in logs/decisions.md and a new `method` approval.
+Each step maps to an RQ. A later change needs a note in logs/decisions.md and a new stage3 approval.

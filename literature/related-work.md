@@ -9,5 +9,9 @@ Queries are kept in search-log.csv.
 | Citation key | RQ | Summary and main result | Data | Limitations | Pages | Full text or abstract |
 |---|---|---|---|---|---|---|
 
+## Evidence by theme
+| Theme | Supports (keys) | Contradicts (keys) | Strength of evidence and why |
+|---|---|---|---|
+
 ## Disagreements between studies
 ## Excluded papers and reasons
