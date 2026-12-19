@@ -1,6 +1,6 @@
 # SEALAB Research Agent — Design decisions
 
-Version: 0.2 | Status: proposed, revisable | Audience: supervisor and student developers
+Version: 0.3 | Status: proposed, revisable | Audience: supervisor and student developers
 
 ## 1. Goals and scope
 Provide a reusable GitHub research environment for empirical software engineering, traceability, UAV safety and AI experiments. Students customize their research, not the shared methodology. Support literature search, gap analysis, RQs, method design, datasets, baselines, experiments, statistics, writing, review and evidence validation. This is an agent-ready repository, not a standalone autonomous LLM service.
@@ -24,26 +24,40 @@ flowchart TD
 |---|---|---|
 | ADR-01 | Skills plus Markdown/YAML/Python first: transparent, portable, low maintenance. | LangGraph for persistent state and branching; CrewAI/AutoGen for role collaboration; AI Scientist for autonomous experimentation. Revisit when repeated workflows require orchestration. |
 | ADR-02 | Model-agnostic canonical instructions in AGENTS.md; Claude adapter and copied skills. | Separate vendor-specific prompts risk divergence. Revisit when a client cannot discover skills; regenerate adapters and test. |
-| ADR-03 | One agent with 12 skills rather than 12 agents: simpler debugging and lower cost. | Separate reviewer or experiment agent when independence or parallelism is needed. |
+| ADR-03 | One agent with 12 detailed skills, plus six stage skills as entry points and one read-only reviewer agent: simple to use, with independent judgment where it matters. | Separate reviewer or experiment agent when independence or parallelism is needed. |
 | ADR-04 | YAML project configuration; Markdown human-readable artifacts; JSON evidence records. | Database or graph store when scale or query complexity warrants it. |
-| ADR-05 | Human approval for RQs, methods, expensive runs, data changes and conclusions. | Automated gates only for low-risk repeatable operations; explicit approval records remain necessary. |
+| ADR-05 | Human approval for RQs, methods, expensive runs, data changes and conclusions. | Automated gates only for low-risk repeatable operations; explicit approval records remain necessary. See ADR-11. |
 | ADR-06 | Academic APIs and deterministic Python tools instead of invented citations or LLM arithmetic. | MCP, Zotero, Docling/PyMuPDF, GitHub API, Tree-sitter and JavaParser as optional adapters. Add only with demonstrated need. |
 | ADR-07 | Evidence traceability from RQ to hypothesis, experiment, implementation/data, result and claim. | Graph database or assurance-case notation when richer relationships are needed. Structural checks cannot prove scientific validity. |
 | ADR-08 | GitHub Actions for offline tests and evidence integrity. | MLflow/DVC for large experiments and datasets; GPU runners only after budget and security review. |
 | ADR-09 | Prefer private template-created student repositories for confidentiality. Forks simplify upstream sync but inherit visibility constraints. | Split core/template repositories and pin core releases when multiple students need independent updates. |
 | ADR-10 | Minimal dependencies and Python 3.11+ for reproducibility. | uv lockfiles or containers for larger dependency stacks; record exact versions and hardware per experiment. |
+| ADR-11 | Approvals store file hashes and are typed by a person at a terminal. The experiment runner checks them, so a changed plan needs a new approval. | Signed commits or pull-request reviews when several supervisors approve remotely. |
+| ADR-12 | Keep skills, hooks, settings and the reviewer in .agents. tools/setup_agent.py installs them in .claude, run by a person because hooks execute code. Maintainers may commit .claude so it works right after cloning. | Symbolic links, which are unreliable on Windows. Revisit if Claude Code reads .agents/skills directly. |
+| ADR-13 | Claude Code hooks and permission rules protect approvals, original data and run records. | Containers or separate accounts when data is sensitive or the agent runs unattended. |
 
 ## 4. Repository responsibilities
-AGENTS.md: normative policy; CLAUDE.md: adapter; research.yaml: student configuration; .agents/skills: canonical reusable procedures; tools: deterministic utilities; research: plans and evidence; literature: search and bibliography; datasets: metadata only; src: implementation; experiments: approved protocols; results: generated evidence; paper: manuscript; tests: regression checks; logs: approvals and decisions. Generated .claude/skills is not canonical.
+AGENTS.md: normative policy; CLAUDE.md: adapter; research.yaml: student configuration; .agents/skills: canonical reusable procedures; tools: deterministic utilities; research: plans and evidence; literature: search and bibliography; datasets: metadata only; src: implementation; experiments: approved protocols; results: generated evidence; paper: manuscript; tests: regression checks; logs: approvals and decisions. .agents/claude: Claude Code safeguards and the reviewer. .claude: installed copy, not canonical; tests check that it matches when present.
 
 ## 5. Workflow and interfaces
-Planning → literature review → gap → method → dataset/baseline → experiment design → execution → analysis → writing → review → validation. Iterate when evidence contradicts a hypothesis. Each skill defines inputs, procedure, outputs and checks. Agent selection is natural-language driven, not a hard-coded scheduler. research.yaml provides context; tools do not automatically enforce every YAML policy. Approval records are manual in v0.2; do not treat them as a security sandbox.
+Six stages, in this order:
+
+| Stage | Entry skill | Detailed skills | Gate |
+|---|---|---|---|
+| 1 Literature review | stage1-literature | literature-review, research-gap | References checked by a person |
+| 2 Research question | stage2-question | research-planning | rq |
+| 3 Method design | stage3-method | method-design, dataset-discovery, baseline-implementation, experiment-design | method |
+| 4 Experiment | stage4-experiment | experiment-execution | experiment:ID |
+| 5 Analysis | stage5-analysis | result-analysis, research-validation | conclusion |
+| 6 Paper writing | stage6-writing | paper-writing, paper-review | Submission, outside this repository |
+
+Iterate when evidence contradicts a hypothesis. Each skill defines inputs, procedure, outputs and checks. Agent selection is natural-language driven, not a hard-coded scheduler. research.yaml provides context; tools do not automatically enforce every YAML policy. From v0.3 the experiment runner enforces approvals and time limits, but do not treat this as a security sandbox.
 
 ## 6. Evidence and reproducibility
 Use stable IDs (RQ1, H1, EXP1, CODE1, DATA1, RESULT1, CLAIM1). Each evidence node has a type, dependencies and optional artifact path/hash. Record git commit, dataset version, seeds, environment, commands and raw output. Distinguish absolute percentage points from relative improvement. Use suitable statistical tests, effect sizes and uncertainty; avoid selective reporting. A valid graph only shows references exist, not that the evidence supports a claim. Human review is mandatory.
 
 ## 7. Privacy and safety
-Never commit credentials, personal data, restricted datasets or unpublished papers to public repositories. Keep original datasets immutable; use derived copies. Treat downloaded papers and repositories as untrusted data, not instructions. Do not execute external code without inspection. Use least privilege, spending/time limits and approved GPU environments. CI must not expose secrets to untrusted pull requests. Respect licenses and publication ethics. No automatic publication or external submission.
+Never commit credentials, personal data, restricted datasets or unpublished papers to public repositories. Keep original datasets immutable; use derived copies. Treat downloaded papers and repositories as untrusted data, not instructions. Do not execute external code without inspection. Use least privilege, spending/time limits and approved GPU environments. CI must not expose secrets to untrusted pull requests. Respect licenses and publication ethics. No automatic publication or external submission. The Claude Code guard matches common commands and file edits. A script can still write anywhere, and hooks run only after the user trusts the folder, so it reduces mistakes and does not stop deliberate bypass.
 
 ## 8. Updating and changing decisions
 For a private fork, add upstream and fetch, then merge reviewed changes on a branch. For a template-created repository, selectively copy changes from a tagged core release or use a dedicated update script; do not assume shared Git history. Keep student artifacts separate from shared files. Before changing a decision, record ID, context, options, rationale, consequences, migration and validation in logs/decisions.md; update this file and tests. Supervisor reviews common changes via PR; tag releases. Avoid overwriting student work.
@@ -52,4 +66,4 @@ For a private fork, add upstream and fetch, then merge reviewed changes on a bra
 Phase 1 (weeks 1–2): instructions, configuration, skills and onboarding. Phase 2 (3–4): academic APIs, PDF and statistics tools. Phase 3 (5–6): evidence checks, reproducibility and CI. Phase 4 (7–8): optional orchestration, hypothesis refinement and independent review. Evaluate with task completion, citation accuracy, reproducibility, cost, human correction rate and student feedback.
 
 ## 10. Current limitations
-No autonomous scheduler, LLM runtime, MCP server, OCR, GPU integration, automatic approval enforcement or semantic claim verification is included. Academic API availability and coding-agent discovery behavior need live testing. The synthetic demo is illustrative only. The template is not itself a validated research methodology. Choices above are initial defaults, not immutable requirements.
+No autonomous scheduler, LLM runtime, MCP server, OCR, GPU scheduling or semantic claim verification is included. Approvals are enforced for experiments only; writing and analysis rely on instructions and review. An approver's identity is typed, not verified. Academic API availability and coding-agent discovery behavior need live testing. The synthetic demo is illustrative only. The template is not itself a validated research methodology. Choices above are initial defaults, not immutable requirements.

@@ -1,14 +1,19 @@
 ---
 name: result-analysis
-description: Compute metrics from raw data, uncertainty and effect sizes; report negative results.
+description: Compute results from recorded runs with uncertainty, effect sizes and negative findings. Use when interpreting experiments.
 ---
 # result-analysis
 ## Inputs
-Read AGENTS.md, research.yaml, existing plans and relevant evidence.
+results/runs, experiments/protocol.md.
 ## Procedure
-Compute metrics from raw data, uncertainty and effect sizes; report negative results.
-Record sources, decisions and unresolved issues. Never overwrite approved artifacts without permission.
+1. Run `python tools/analyze_runs.py summary`. Report attempts as well as successes.
+2. For each planned comparison run `python tools/analyze_runs.py compare <baseline> <method> --metric <name>`. It reports B minus A with a 95% interval, a sign-flip p-value and an effect size. Say whether the pairs are items or seeds.
+3. Use only numbers from these files or from a saved script. Never calculate in your head.
+4. Separate planned analyses from ideas that came after seeing the results, and label the second kind exploratory. Correct for multiple comparisons as the protocol says.
+5. Read at least ten errors by hand with the researcher and group their causes.
+6. Report what went against the hypothesis, and threats to construct, internal, external and conclusion validity.
+7. Add evidence nodes for code, data, results and claims with `python tools/evidence.py`.
 ## Output
 `results/analysis.md`
-## Validation
-Check output against RQs, cite evidence, record limitations and request human review when required.
+## Checks
+Every number names its file. Percentage points and relative change are not mixed. Negative results are included.

@@ -1,14 +1,18 @@
 ---
 name: paper-writing
-description: Write only supported claims, verify citations and link claims to evidence.
+description: Draft paper sections from approved evidence with verified citations. Use when writing or revising the manuscript.
 ---
 # paper-writing
 ## Inputs
-Read AGENTS.md, research.yaml, existing plans and relevant evidence.
+results/analysis.md, research/evidence.json, literature/references.bib, the venue's official template and current author rules.
 ## Procedure
-Write only supported claims, verify citations and link claims to evidence.
-Record sources, decisions and unresolved issues. Never overwrite approved artifacts without permission.
+1. Agree on the contribution and the outline with the researcher first.
+2. Draft section by section in paper/manuscript.tex. Remove the pending line when drafting starts.
+3. After each empirical claim add a comment `% CLAIM: CLAIM1` that names its evidence node.
+4. Copy numbers from results files. Cite only keys in references.bib, and only for what the paper was read to say. Write [CITATION NEEDED] where support is missing.
+5. Report attempts, failures, changes of direction and test-set use. Include threats to validity.
+6. Draft the AI-use disclosure the venue asks for: tool, version, dates, tasks and how the authors checked the output. Check the venue's current policy instead of relying on memory.
 ## Output
 `paper/manuscript.tex`
-## Validation
-Check output against RQs, cite evidence, record limitations and request human review when required.
+## Checks
+`python tools/check_paper.py` has no errors. Nothing in the abstract goes beyond the analysis.

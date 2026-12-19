@@ -1,14 +1,17 @@
 ---
 name: experiment-design
-description: Define variables, controls, seeds, metrics, statistical tests and budget; obtain approval.
+description: Define variables, splits, seeds, metrics, statistics, budget and stopping rule before results are seen. Use when planning experiments.
 ---
 # experiment-design
 ## Inputs
-Read AGENTS.md, research.yaml, existing plans and relevant evidence.
+research/plan.md, research/method.md, datasets/catalog.md, `experiments` in research.yaml.
 ## Procedure
-Define variables, controls, seeds, metrics, statistical tests and budget; obtain approval.
-Record sources, decisions and unresolved issues. Never overwrite approved artifacts without permission.
+1. For each hypothesis list what changes, what stays fixed, the primary metric and the secondary metrics.
+2. Fix seeds, the number of runs, the statistical comparison, the correction for multiple comparisons and the stopping rule.
+3. Plan ablations and one check that could prove the method does not work.
+4. Write one config per experiment as experiments/<ID>.json with: id, rq, split, command, seeds, timeout_hours, inputs. Copy examples/traceability/BM25-DEMO.json. `command` must use {out} and, where randomness matters, {seed}. A final test run is a separate config.
+5. Run `python tools/run_experiment.py experiments/<ID>.json --check` to find mistakes. Missing approvals are expected at this point.
 ## Output
-`experiments/protocol.md`
-## Validation
-Check output against RQs, cite evidence, record limitations and request human review when required.
+`experiments/protocol.md`, `experiments/<ID>.json`
+## Checks
+The protocol names one primary metric and waits for the `method` approval before any run.

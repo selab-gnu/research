@@ -1,0 +1,74 @@
+{
+  "note": "Invented data for practice only. Not for research claims.",
+  "requirements": {
+    "REQ1": "The user shall log in with an email address and password.",
+    "REQ2": "The system shall lock the account after five failed login attempts.",
+    "REQ3": "The drone shall return home when battery level is low.",
+    "REQ4": "The operator shall see battery level on the display.",
+    "REQ5": "The system shall export flight records as a file.",
+    "REQ6": "The drone shall avoid obstacles detected by the sensor.",
+    "REQ7": "The system shall send an alert when the connection is lost.",
+    "REQ8": "The operator shall plan a route with waypoints.",
+    "REQ9": "The user shall reset a forgotten password by email.",
+    "REQ10": "The system shall store flight records for one year.",
+    "REQ11": "The drone shall land safely when the connection is lost.",
+    "REQ12": "The operator shall adjust the display brightness."
+  },
+  "code": {
+    "LoginService": "validate email and password, count failed login attempts",
+    "AccountStore": "save account, lock account, update password",
+    "BatteryMonitor": "read battery level, warn when low",
+    "ReturnHomeController": "navigate drone home position",
+    "OperatorDisplay": "show status panel, brightness setting",
+    "FlightLogExporter": "write flight records to csv file",
+    "FlightLogRepository": "store and delete flight records",
+    "ObstacleDetector": "process sensor distance, stop before collision",
+    "LinkMonitor": "check radio heartbeat, raise alert when connection lost",
+    "RoutePlanner": "edit waypoints and compute route",
+    "MailSender": "send email message",
+    "LandingController": "descend and land drone"
+  },
+  "links": {
+    "REQ1": [
+      "LoginService"
+    ],
+    "REQ2": [
+      "LoginService",
+      "AccountStore"
+    ],
+    "REQ3": [
+      "BatteryMonitor",
+      "ReturnHomeController"
+    ],
+    "REQ4": [
+      "BatteryMonitor",
+      "OperatorDisplay"
+    ],
+    "REQ5": [
+      "FlightLogExporter"
+    ],
+    "REQ6": [
+      "ObstacleDetector"
+    ],
+    "REQ7": [
+      "LinkMonitor"
+    ],
+    "REQ8": [
+      "RoutePlanner"
+    ],
+    "REQ9": [
+      "AccountStore",
+      "MailSender"
+    ],
+    "REQ10": [
+      "FlightLogRepository"
+    ],
+    "REQ11": [
+      "LinkMonitor",
+      "LandingController"
+    ],
+    "REQ12": [
+      "OperatorDisplay"
+    ]
+  }
+}

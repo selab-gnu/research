@@ -1,14 +1,17 @@
 ---
 name: baseline-implementation
-description: Select justified baselines, pin versions, implement fair comparisons and test.
+description: Choose fair baselines, implement and test them. Use when preparing comparison methods.
 ---
 # baseline-implementation
 ## Inputs
-Read AGENTS.md, research.yaml, existing plans and relevant evidence.
+research/method.md, datasets/catalog.md, `experiments.baselines` in research.yaml.
 ## Procedure
-Select justified baselines, pin versions, implement fair comparisons and test.
-Record sources, decisions and unresolved issues. Never overwrite approved artifacts without permission.
+1. Justify each baseline: one simple method, one strong recent method, and what practitioners use if it differs.
+2. Prefer the original authors' code. Ask before cloning or installing. Record commit and license.
+3. Give baselines the same data, splits and tuning budget as the proposed method.
+4. Write each as a script that takes a seed and an output folder and writes metrics.json. See examples/traceability/run.py.
+5. Test on a tiny hand-checked input. Compare with published numbers and explain any difference.
 ## Output
-`src/baselines/README.md`
-## Validation
-Check output against RQs, cite evidence, record limitations and request human review when required.
+Code in `src/baselines/`, notes in `src/baselines/README.md`
+## Checks
+Same metric code for every method. Tuning used validation data only.

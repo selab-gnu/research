@@ -1,0 +1,26 @@
+{
+  "id": "RANDOM-DEMO",
+  "synthetic": true,
+  "rq": "RQ1",
+  "split": "validation",
+  "command": [
+    "python",
+    "examples/traceability/run.py",
+    "--method",
+    "random",
+    "--seed",
+    "{seed}",
+    "--out",
+    "{out}"
+  ],
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "timeout_hours": 0.1,
+  "inputs": [
+    "examples/traceability/run.py",
+    "examples/traceability/data/dataset.json"
+  ]
+}

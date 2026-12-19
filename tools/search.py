@@ -1,8 +1,9 @@
-import argparse, json, os, urllib.parse, urllib.request
+import argparse, csv, json, os, urllib.parse, urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def get(url, headers=None):
-    req = urllib.request.Request(url, headers={'User-Agent':'SEALABResearchAgent/0.2', **(headers or {})})
+    req = urllib.request.Request(url, headers={'User-Agent':'SEALABResearchAgent/0.3', **(headers or {})})
     with urllib.request.urlopen(req, timeout=30) as response:
         return json.load(response)
 def search(query, limit):
@@ -24,7 +25,14 @@ def search(query, limit):
         key = (x.get('doi') or x.get('title') or x.get('url') or '').lower().removeprefix('https://doi.org/')
         unique.setdefault(key,x)
     return {'query':query,'candidates':list(unique.values()),'errors':errors}
+def log_search(result, limit, path):
+    # Keep every query so the review can report how papers were found.
+    new = not path.is_file()
+    with path.open('a', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        if new: writer.writerow(['date_utc','query','limit','candidates','errors'])
+        writer.writerow([datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M'), result['query'], limit, len(result['candidates']), '; '.join(result['errors'])])
 if __name__ == '__main__':
     p=argparse.ArgumentParser(); p.add_argument('query'); p.add_argument('--limit',type=int,default=10); a=p.parse_args()
     if not 1<=a.limit<=100: p.error('limit must be 1–100')
-    result=search(a.query,a.limit); (ROOT/'literature/search.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)); print(json.dumps(result,indent=2)); raise SystemExit(1 if not result['candidates'] and result['errors'] else 0)
+    result=search(a.query,a.limit); (ROOT/'literature/search.json').write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding='utf-8'); log_search(result,a.limit,ROOT/'literature/search-log.csv'); print(json.dumps(result,indent=2,ensure_ascii=False)); raise SystemExit(1 if not result['candidates'] and result['errors'] else 0)

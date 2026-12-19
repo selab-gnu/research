@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -124,6 +125,8 @@ def main():
     commands.add_parser("add").add_argument("doi")
     args = parser.parse_args()
     if args.command == "add":
+        if not sys.stdin.isatty():
+            parser.error("A person must check the reference. Run this command in your own terminal.")
         try:
             import_reference(args.doi, LIB / "references.bib")
         except Exception as error:
