@@ -2,7 +2,7 @@ import argparse, json, os, urllib.parse, urllib.request
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def get(url, headers=None):
-    req = urllib.request.Request(url, headers={'User-Agent':'SEALABResearchAgent/0.1', **(headers or {})})
+    req = urllib.request.Request(url, headers={'User-Agent':'SEALABResearchAgent/0.2', **(headers or {})})
     with urllib.request.urlopen(req, timeout=30) as response:
         return json.load(response)
 def search(query, limit):

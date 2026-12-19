@@ -1,6 +1,6 @@
 # SEALAB Research Agent — Design decisions
 
-Version: 0.1 | Status: proposed, revisable | Audience: supervisor and student developers
+Version: 0.2 | Status: proposed, revisable | Audience: supervisor and student developers
 
 ## 1. Goals and scope
 Provide a reusable GitHub research environment for empirical software engineering, traceability, UAV safety and AI experiments. Students customize their research, not the shared methodology. Support literature search, gap analysis, RQs, method design, datasets, baselines, experiments, statistics, writing, review and evidence validation. This is an agent-ready repository, not a standalone autonomous LLM service.
@@ -37,7 +37,7 @@ flowchart TD
 AGENTS.md: normative policy; CLAUDE.md: adapter; research.yaml: student configuration; .agents/skills: canonical reusable procedures; tools: deterministic utilities; research: plans and evidence; literature: search and bibliography; datasets: metadata only; src: implementation; experiments: approved protocols; results: generated evidence; paper: manuscript; tests: regression checks; logs: approvals and decisions. Generated .claude/skills is not canonical.
 
 ## 5. Workflow and interfaces
-Planning → literature review → gap → method → dataset/baseline → experiment design → execution → analysis → writing → review → validation. Iterate when evidence contradicts a hypothesis. Each skill defines inputs, procedure, outputs and checks. Agent selection is natural-language driven, not a hard-coded scheduler. research.yaml provides context; tools do not automatically enforce every YAML policy. Approval records are manual in v0.1; do not treat them as a security sandbox.
+Planning → literature review → gap → method → dataset/baseline → experiment design → execution → analysis → writing → review → validation. Iterate when evidence contradicts a hypothesis. Each skill defines inputs, procedure, outputs and checks. Agent selection is natural-language driven, not a hard-coded scheduler. research.yaml provides context; tools do not automatically enforce every YAML policy. Approval records are manual in v0.2; do not treat them as a security sandbox.
 
 ## 6. Evidence and reproducibility
 Use stable IDs (RQ1, H1, EXP1, CODE1, DATA1, RESULT1, CLAIM1). Each evidence node has a type, dependencies and optional artifact path/hash. Record git commit, dataset version, seeds, environment, commands and raw output. Distinguish absolute percentage points from relative improvement. Use suitable statistical tests, effect sizes and uncertainty; avoid selective reporting. A valid graph only shows references exist, not that the evidence supports a claim. Human review is mandatory.
@@ -52,4 +52,4 @@ For a private fork, add upstream and fetch, then merge reviewed changes on a bra
 Phase 1 (weeks 1–2): instructions, configuration, skills and onboarding. Phase 2 (3–4): academic APIs, PDF and statistics tools. Phase 3 (5–6): evidence checks, reproducibility and CI. Phase 4 (7–8): optional orchestration, hypothesis refinement and independent review. Evaluate with task completion, citation accuracy, reproducibility, cost, human correction rate and student feedback.
 
 ## 10. Current limitations
-No autonomous scheduler, LLM runtime, MCP server, PDF parser, GPU integration, automatic approval enforcement or semantic claim verification is included. Academic API availability and coding-agent discovery behavior need live testing. The synthetic demo is illustrative only. The template is not itself a validated research methodology. Choices above are initial defaults, not immutable requirements.
+No autonomous scheduler, LLM runtime, MCP server, OCR, GPU integration, automatic approval enforcement or semantic claim verification is included. Academic API availability and coding-agent discovery behavior need live testing. The synthetic demo is illustrative only. The template is not itself a validated research methodology. Choices above are initial defaults, not immutable requirements.
