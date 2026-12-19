@@ -85,6 +85,17 @@ claude
 
 Then type `/research-status` to see the next step.
 
+### Getting template updates
+
+When the lab announces a change, finish your current stage and commit, then run:
+
+```bash
+python tools/update.py --check   # only shows what would change
+python tools/update.py           # type yes to apply
+```
+
+Only tools, skills and guides you never edited are replaced. Your edits, research, approvals and results stay. Changes are listed in [CHANGELOG.md](CHANGELOG.md) (Korean).
+
 ### Troubleshooting
 
 | What you see | What to do |

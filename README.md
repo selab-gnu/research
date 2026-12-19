@@ -96,6 +96,21 @@ claude
 
 이어서 `/research-status`로 다음 할 일 확인
 
+### 템플릿 업데이트 받기
+
+연구실에서 도구나 절차를 고치면 공지. 단계를 마친 뒤에 받기를 권장
+
+```bash
+git status                       # 저장하지 않은 변경이 있으면 먼저 커밋
+python tools/update.py --check   # 무엇이 바뀌는지 보기만 함
+python tools/update.py           # 목록을 보고 yes를 입력하면 반영
+```
+
+- 바뀌는 것: 직접 고친 적이 없는 도구, 스킬, 안내 문서
+- 바뀌지 않는 것: 직접 고친 파일, 연구 내용, 승인 기록, 실험 결과. 직접 고친 도구는 목록으로 안내
+- 반영 후 안내에 따라 테스트하고 커밋
+- 변경 내용: [CHANGELOG.md](CHANGELOG.md)
+
 ### 문제가 생기면
 
 | 증상 | 해결 |
@@ -269,6 +284,7 @@ experiments/           3, 4단계  실험 계획과 설정 파일
 src/                   3, 4단계  제안 방법과 베이스라인 코드
 results/               4, 5단계  실행 기록과 분석
 paper/                 6단계  원고와 검토 의견
+CHANGELOG.md           템플릿 변경 기록
 reports/               단계별 결과 보고서와 이전 버전
 logs/                  승인과 결정 기록
 tools/                 단계별 명령줄 도구
@@ -298,6 +314,7 @@ dashboard.html         직접 체크하는 진행 현황판
 ## For maintainers
 
 - 스킬과 안전장치 수정은 `.agents/`에서 하고 `python tools/setup_agent.py` 실행
+- 학생에게 변경 전달: `CHANGELOG.md` 맨 위에 요약 추가 → 테스트 통과 확인 → `main`에 푸시 → 학생에게 `python tools/update.py` 실행 안내. `main`에 푸시하는 즉시 학생이 받을 수 있으므로 시험 중인 변경은 다른 브랜치에서 작업
 - 설치 후 `.claude/`를 커밋하면 학생은 복제 직후부터 사용 가능
 - 규칙은 [AGENTS.md](AGENTS.md), 설계 근거와 변경 절차는 [Design.md](Design.md) 참고
 - Codex 등 다른 에이전트는 `.agents/skills/`를 사용. 자동 차단 장치는 Claude Code에서만 작동

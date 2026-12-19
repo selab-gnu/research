@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import analyze_runs, approve, check_paper, evidence, literature, run_experiment, search, stage, status, weekly
+from tools import analyze_runs, approve, check_paper, evidence, literature, run_experiment, search, stage, status, update, weekly
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".agents/claude/hooks"))
@@ -245,3 +245,50 @@ class WeeklyTests(unittest.TestCase):
         once = weekly.cron_lines("5 5 * * * mine\n", self.root)
         self.assertEqual(weekly.cron_lines(once, self.root), once)
         self.assertEqual(weekly.cron_lines(once, self.root, on=False), "5 5 * * * mine\n")
+
+
+class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.template, self.project = Path(folder.name) / "template", Path(folder.name) / "project"
+        for base in (self.template, self.project):
+            base.mkdir()
+            update.git(base, "init", "-q")
+        self.release({"tools/a.py": "1", "tools/b.py": "1", "tools/gone.py": "1", "README.md": "1",
+                      "research/plan.md": "empty", "ETHICS.md": "- [ ] x", "logs/approvals.md": "none",
+                      "CHANGELOG.md": "# C\n\n## 1\nfirst\n"})
+        for path in update.current(self.template):
+            (self.project / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.project / path).write_text((self.template / path).read_text())
+
+    def release(self, files, remove=()):
+        for name, content in files.items():
+            (self.template / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.template / name).write_text(content)
+        for name in remove:
+            (self.template / name).unlink()
+        update.git(self.template, "add", "-A")
+        update.git(self.template, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "r")
+
+    def test_edits_and_research_are_kept(self):
+        self.release({"tools/a.py": "2", "tools/b.py": "2"})  # a release the student skipped
+        self.release({"tools/a.py": "3", "tools/b.py": "3", "tools/new.py": "1", "research/plan.md": "empty v2",
+                      "ETHICS.md": "- [ ] y", "logs/approvals.md": "none v2", "index.html": "x",
+                      "CHANGELOG.md": "# C\n\n## 2\nsecond\n\n## 1\nfirst\n"}, ["tools/gone.py"])
+        (self.project / "tools/b.py").write_text("mine")
+        (self.project / "research/plan.md").write_text("my plan")
+        (self.project / "ETHICS.md").write_text("- [x] x")
+        replace, add, remove, kept = update.plan(self.template, self.project)
+        self.assertEqual((replace, add, remove, kept),
+                         (["CHANGELOG.md", "tools/a.py"], ["tools/new.py"], ["tools/gone.py"], ["ETHICS.md", "tools/b.py"]))
+        self.assertEqual(update.news(self.template, self.project), ["## 2\nsecond"])
+        update.apply(self.template, replace, add, remove, self.project)
+        read = lambda name: (self.project / name).read_text()
+        self.assertEqual([read(n) for n in ("tools/a.py", "tools/b.py", "research/plan.md", "ETHICS.md", "logs/approvals.md")],
+                         ["3", "mine", "my plan", "- [x] x", "none"])
+        self.assertFalse((self.project / "tools/gone.py").exists())
+        self.assertEqual(update.plan(self.template, self.project)[:3], ([], [], []))
+
+    def test_unsaved_files_are_reported(self):
+        self.assertEqual(update.uncommitted(["tools/a.py"], self.project), ["tools/a.py"])
