@@ -58,7 +58,7 @@ python -m unittest discover -s tests   # check the installation
 
 Fill in `research.yaml`: title, names, objective, keywords and target venue.
 
-Before the first run, go through "Before you start" in the [research ethics checklist](ETHICS.en.md). Claude Code sends files in this folder to an outside server, so agree with your supervisor first on what may go in it. Return to the checklist at the end of each stage.
+Before the first run, go through "Before you start" in the [research ethics checklist](ETHICS.en.md). Claude Code sends files in this folder to an outside server, so read the caution table, decide what to put in it and record your reasons. Return to the checklist at the end of each stage.
 
 ### 5. First run
 

@@ -11,22 +11,26 @@ A list for students to check themselves when they do research with AI. Korean: [
 ## Before you start
 
 - [ ] I read the AI policies of my institution, funder and target venue, and wrote the date in `logs/decisions.md`.
-- [ ] My supervisor and I agreed what may and may not be given to AI, and I recorded it.
-- [ ] I checked whether the work involves a security project, technology awaiting a patent or private company material. If so, I use only tools my institution has approved.
+- [ ] I read the caution table below, decided what to give to AI, and recorded my reasons in `logs/decisions.md`.
+- [ ] I checked whether the work involves a security project, technology awaiting a patent or private company material. If so, I checked that my institution has approved the tool.
 - [ ] If people take part (surveys, interviews, user studies), I checked before starting whether IRB review is needed.
 - [ ] My repository is private.
 
-> **Caution:** Claude Code reads files in this folder and sends them to an outside server. The MSIT guide asks researchers to check that they have not uploaded unpublished or raw data to commercial AI. Keep only the unpublished material your supervisor has allowed in this folder.
+> **Caution:** Claude Code reads files in this folder and sends them to an outside server. The MSIT guide asks researchers to check that they have not uploaded unpublished or raw data to commercial AI. Read the risks in the table below and decide before you put material in this folder.
 
-### What may be given to AI (lab rule)
+### Material that needs care before you give it to AI
 
-| Material | Rule |
-|---|---|
-| Public data, public code, published papers | Allowed. Check licenses and terms of use |
-| Unpublished results and manuscripts | The supervisor decides for each project. Do not enter them before approval |
-| Personal data, private company material, technology awaiting a patent, security projects | Not allowed |
+You decide, after checking the risks. Material is hard to take back once it has been entered.
 
-If your institution or project has a stricter rule, follow that rule. Record decisions in `logs/decisions.md`.
+| Material | Caution | Check before you enter it |
+|---|---|---|
+| Public data, public code, published papers | Low | Licenses and terms of use |
+| Unpublished results and manuscripts | ⚠️ Risk of leaks. The government guide asks about this | Is it really needed? Would a part or a summary be enough? Do co-authors agree? |
+| Personal data, private company material, technology awaiting a patent, security projects | ⚠️⚠️ May cause legal, contract or patent problems | Do the law, contract, consent form and project rules allow it? Is it de-identified? |
+
+- If the law, a contract or your institution forbids it, follow that rule. It is not a personal choice.
+- If you are unsure, do not enter it. Talk to your supervisor.
+- Record your decision and reasons in `logs/decisions.md`.
 
 ## 1. Literature review
 
@@ -44,7 +48,7 @@ If your institution or project has a stricter rule, follow that rule. Record dec
 ## 3. Method design
 
 - [ ] I checked the licenses and terms of the data and code.
-- [ ] I entered no personal data. I used de-identified data only after my supervisor approved.
+- [ ] I checked whether the data contain personal information. If they do, I decided whether entering them is really needed, and de-identified them first.
 - [ ] I did not pick baselines to favor my method, and I tuned them under the same conditions.
 - [ ] Training, validation and test data do not overlap.
 - [ ] I fixed the main metric and the analysis before seeing results.
