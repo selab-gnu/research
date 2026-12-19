@@ -1,12 +1,15 @@
 """A made-up project goes through all six stages. Nothing here needs the network."""
 import json
+import plistlib
 import sys
 import tempfile
 import unittest
+import urllib.parse
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import analyze_runs, approve, check_paper, evidence, literature, run_experiment, search, stage, status
+from tools import analyze_runs, approve, check_paper, evidence, literature, run_experiment, search, stage, status, weekly
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".agents/claude/hooks"))
@@ -179,3 +182,66 @@ class ToolTests(unittest.TestCase):
         for command in ("python tools/literature.py candidate 10.1/x", "python tools/stage.py check 1",
                         "grep doi literature/references.bib"):
             self.assertIsNone(guard.decide("Bash", {"command": command}), command)
+
+
+class WeeklyTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        (self.root / "literature").mkdir()
+        (self.root / "research.yaml").write_text(
+            "project:\n  title: Traceability link recovery\nliterature:\n  keywords: [traceability link recovery]\n")
+        (self.root / "literature/references.bib").write_text(
+            "".join(f"@misc{{k{i},\n doi = {{10.1/{i}}}\n}}\n" for i in range(6)))
+
+    def work(self, ident, title, references=(), when="2026-12-01", **more):
+        words = title.split()
+        return dict(id=f"https://openalex.org/W{ident}", doi=f"https://doi.org/10.1/{ident}", display_name=title,
+                    publication_date=when, referenced_works=[f"https://openalex.org/W{r}" for r in references],
+                    abstract_inverted_index={w: [i] for i, w in enumerate(words)}, type="article", **more)
+
+    def answer(self, url, headers=None):
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
+        condition = query["filter"]
+        if condition.startswith("doi:"):
+            names = ["requirements code", "issue commit", "test cases", "architecture models", "design documents", "bug reports"]
+            found = [self.work(i, f"Traceability link recovery between software {n}", [90, 91]) for i, n in enumerate(names)]
+        elif condition.startswith("openalex:"):
+            found = [self.work(90, "Information retrieval for software traceability link recovery", when="2005-01-01")]
+        else:
+            found = [self.work(100 + i, f"Language models for traceability link recovery in software variant{chr(97 + i)}", [0, 1],
+                               biblio={"first_page": "1", "last_page": "12"}) for i in range(8)]
+            found += [self.work(200, "Deep learning for crop disease recovery in software farms", [0])]
+        return {"results": found}
+
+    def test_few_close_papers(self):
+        with patch("tools.weekly.get", side_effect=self.answer):
+            path, papers = weekly.run(self.root, datetime(2026, 12, 21, 9))
+            self.assertEqual(len(papers), 5)
+            self.assertEqual(sum(p["date"] < "2020" for p in papers), 1)
+            self.assertFalse(any("crop" in p["title"] for p in papers))
+            self.assertIn("12 pages", path.read_text())
+            self.assertIn("New papers", weekly.reminder(self.root))
+            _, second = weekly.run(self.root, datetime(2026, 12, 28, 9))
+        self.assertFalse({p["id"] for p in papers} & {p["id"] for p in second})
+        self.assertEqual(len(second), 4)
+
+    def test_failure_stays_due(self):
+        with patch("tools.weekly.get", side_effect=OSError), self.assertRaises(OSError):
+            weekly.run(self.root, datetime(2026, 12, 21, 9))
+        self.assertEqual(weekly.read_state(self.root), {})
+
+    def test_monday(self):
+        saturday = {"last": "2026-12-19T15:00:00"}
+        for now, expected in ((datetime(2026, 12, 20, 23), False), (datetime(2026, 12, 21, 8, 59), False),
+                              (datetime(2026, 12, 21, 9), True), (datetime(2026, 12, 23, 14), True)):
+            self.assertEqual(weekly.due(saturday, now), expected, now)
+        self.assertFalse(weekly.due({"last": "2026-12-23T14:00:00"}, datetime(2026, 12, 27)))
+
+    def test_timer_files(self):
+        data = plistlib.loads(weekly.plist(self.root))
+        self.assertEqual((data["StartCalendarInterval"], data["RunAtLoad"]), ({"Minute": 0}, True))
+        once = weekly.cron_lines("5 5 * * * mine\n", self.root)
+        self.assertEqual(weekly.cron_lines(once, self.root), once)
+        self.assertEqual(weekly.cron_lines(once, self.root, on=False), "5 5 * * * mine\n")

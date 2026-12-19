@@ -4,8 +4,10 @@ import json
 from pathlib import Path
 
 if __package__:
+    from . import weekly
     from .approve import PENDING, ROOT, STAGES, read_log, stage_state, state
 else:
+    import weekly
     from approve import PENDING, ROOT, STAGES, read_log, stage_state, state
 
 
@@ -67,6 +69,8 @@ def report(root=ROOT):
     for gate in stale:
         lines.append(f"Approved files changed after approval, approve again: {gate}")
     lines.append(f"Next: {following}" if following else "All stages have their artifacts. Finish with human review.")
+    if weekly.reminder(root):
+        lines.append(weekly.reminder(root))
     return "\n".join(lines)
 
 

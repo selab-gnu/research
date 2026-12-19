@@ -150,6 +150,25 @@ claude
 
 **학생이 볼 것:** 빠진 핵심 논문, 공백의 중요성. 승인하면 참고문헌 후보가 `literature/references.bib`에 추가
 
+**매주 새 논문 고르기**
+
+1단계를 승인하면 매주 검색을 켤지 한 번 물음. 켜면 매주 월요일 오전 9시, 컴퓨터가 꺼져 있었으면 켠 뒤에 자동 실행
+
+1. 정리한 논문 목록과 가장 가까운 논문을 최대 5편 추천. 쪽수, 무료 PDF 여부, 추천 이유 표시
+2. `literature/weekly/<날짜>.md`를 보고 이번 주에 읽을 논문 선택. 한두 편이면 충분하고 건너뛰어도 됨
+3. 고른 번호만 입력하면 AI가 본문을 분석해 기존 정리에 추가
+
+   ```text
+   /stage1-literature update 1 3
+   ```
+
+- 가까운 정도는 내용, 인용 관계, 함께 인용한 문헌으로 계산. 검색 자체에는 AI를 쓰지 않으므로 사용량 없음
+- 한 번 추천한 논문은 다시 나오지 않음
+- 편수 변경: `research.yaml`의 `weekly_papers`
+- 켜기와 끄기: 별도 터미널에서 `python tools/weekly.py on`, `python tools/weekly.py off`
+- macOS에서는 저장소를 데스크탑, 문서, 다운로드 폴더 밖에 두기. 자동 실행이 막힐 수 있음
+- Windows(WSL)는 WSL이 켜져 있을 때만 자동 실행. 놓치면 Claude Code를 열 때 안내
+
 **참고한 방법:** [academic-research-skills](https://github.com/Imbad0202/academic-research-skills)의 근거 비교표와 반론 검토
 
 ## 2. Research question

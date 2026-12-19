@@ -12,4 +12,6 @@ results/demo.json
 *.pdf
 *.pptx
 literature/private/
+literature/weekly/state.json
+literature/weekly/weekly.log
 literature/search.json

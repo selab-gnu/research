@@ -131,6 +131,28 @@ def accept_references():
     accept()
 
 
+def offer_weekly():
+    """Once, after stage 1: a person decides about the Monday search."""
+    try:
+        from . import weekly
+    except ImportError:
+        import weekly
+    if "on" in weekly.read_state():
+        return
+    print("\nA weekly search can look for a few new papers close to your list, every Monday at 9:00\n"
+          "or when this computer is next on. You choose which ones to read.")
+    answer = input("Turn it on? yes or no: ").strip().lower()
+    if answer not in {"yes", "no"}:
+        print("Not changed. Turn it on later with: python tools/weekly.py on")
+        return
+    try:
+        weekly.turn(answer == "yes")
+        print("On. Stop it with: python tools/weekly.py off" if answer == "yes"
+              else "Off. Turn it on later with: python tools/weekly.py on")
+    except Exception as error:
+        print(f"The timer could not be set: {error}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gate", help="status, stage1 to stage5, or one gate such as rq, experiment:<ID>, data:<path>")
@@ -176,6 +198,8 @@ def main():
     if references:
         accept_references()
     print(f"Recorded {', '.join(gates)} in {LOG}")
+    if args.gate == "stage1":
+        offer_weekly()
 
 
 if __name__ == "__main__":
