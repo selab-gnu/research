@@ -1,0 +1,22 @@
+project:
+  title: AI-based Software Traceability Recovery
+  researcher: Student Name
+  supervisor: Prof. Seonah Lee
+  domain: Software Engineering
+research:
+  objective: Improve traceability link recovery using language models.
+  questions:
+    - id: RQ1
+      question: How effective is the proposed method?
+  target_venue: ICSE
+literature:
+  sources: [openalex, semantic_scholar, crossref]
+  keywords: [software traceability, link recovery]
+experiments:
+  baselines: [BM25, SentenceBERT]
+  metrics: [precision, recall, f1, map]
+  random_seeds: [42, 123, 456]
+agent:
+  human_approval: true
+  auto_commit: false
+  max_experiment_hours: 4

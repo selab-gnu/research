@@ -1,0 +1,55 @@
+# SEALAB Research Agent — Design decisions
+
+Version: 0.1 | Status: proposed, revisable | Audience: supervisor and student developers
+
+## 1. Goals and scope
+Provide a reusable GitHub research environment for empirical software engineering, traceability, UAV safety and AI experiments. Students customize their research, not the shared methodology. Support literature search, gap analysis, RQs, method design, datasets, baselines, experiments, statistics, writing, review and evidence validation. This is an agent-ready repository, not a standalone autonomous LLM service.
+
+## 2. Architecture
+The supervisor maintains common instructions, skills and deterministic tools. Each student has a separate research repository. A coding agent reads AGENTS.md, research.yaml and the relevant SKILL.md; tools execute explicit operations and store artifacts. Human approval gates precede consequential actions. Git records changes; CI checks structural integrity. Research data and GPU execution remain local or on approved servers.
+
+```mermaid
+flowchart TD
+ A[Lab template] --> B[Student private repository]
+ B --> C[Agent instructions and skills]
+ B --> D[Research configuration and artifacts]
+ C --> E[Python tools and optional MCP]
+ E --> D
+ D --> F[Evidence validation and CI]
+ F --> G[Human review]
+```
+
+## 3. Decision register
+| ID | Decision and rationale | Alternatives and reconsideration trigger |
+|---|---|---|
+| ADR-01 | Skills plus Markdown/YAML/Python first: transparent, portable, low maintenance. | LangGraph for persistent state and branching; CrewAI/AutoGen for role collaboration; AI Scientist for autonomous experimentation. Revisit when repeated workflows require orchestration. |
+| ADR-02 | Model-agnostic canonical instructions in AGENTS.md; Claude adapter and copied skills. | Separate vendor-specific prompts risk divergence. Revisit when a client cannot discover skills; regenerate adapters and test. |
+| ADR-03 | One agent with 12 skills rather than 12 agents: simpler debugging and lower cost. | Separate reviewer or experiment agent when independence or parallelism is needed. |
+| ADR-04 | YAML project configuration; Markdown human-readable artifacts; JSON evidence records. | Database or graph store when scale or query complexity warrants it. |
+| ADR-05 | Human approval for RQs, methods, expensive runs, data changes and conclusions. | Automated gates only for low-risk repeatable operations; explicit approval records remain necessary. |
+| ADR-06 | Academic APIs and deterministic Python tools instead of invented citations or LLM arithmetic. | MCP, Zotero, Docling/PyMuPDF, GitHub API, Tree-sitter and JavaParser as optional adapters. Add only with demonstrated need. |
+| ADR-07 | Evidence traceability from RQ to hypothesis, experiment, implementation/data, result and claim. | Graph database or assurance-case notation when richer relationships are needed. Structural checks cannot prove scientific validity. |
+| ADR-08 | GitHub Actions for offline tests and evidence integrity. | MLflow/DVC for large experiments and datasets; GPU runners only after budget and security review. |
+| ADR-09 | Prefer private template-created student repositories for confidentiality. Forks simplify upstream sync but inherit visibility constraints. | Split core/template repositories and pin core releases when multiple students need independent updates. |
+| ADR-10 | Minimal dependencies and Python 3.11+ for reproducibility. | uv lockfiles or containers for larger dependency stacks; record exact versions and hardware per experiment. |
+
+## 4. Repository responsibilities
+AGENTS.md: normative policy; CLAUDE.md: adapter; research.yaml: student configuration; .agents/skills: canonical reusable procedures; tools: deterministic utilities; research: plans and evidence; literature: search and bibliography; datasets: metadata only; src: implementation; experiments: approved protocols; results: generated evidence; paper: manuscript; tests: regression checks; logs: approvals and decisions. Generated .claude/skills is not canonical.
+
+## 5. Workflow and interfaces
+Planning → literature review → gap → method → dataset/baseline → experiment design → execution → analysis → writing → review → validation. Iterate when evidence contradicts a hypothesis. Each skill defines inputs, procedure, outputs and checks. Agent selection is natural-language driven, not a hard-coded scheduler. research.yaml provides context; tools do not automatically enforce every YAML policy. Approval records are manual in v0.1; do not treat them as a security sandbox.
+
+## 6. Evidence and reproducibility
+Use stable IDs (RQ1, H1, EXP1, CODE1, DATA1, RESULT1, CLAIM1). Each evidence node has a type, dependencies and optional artifact path/hash. Record git commit, dataset version, seeds, environment, commands and raw output. Distinguish absolute percentage points from relative improvement. Use suitable statistical tests, effect sizes and uncertainty; avoid selective reporting. A valid graph only shows references exist, not that the evidence supports a claim. Human review is mandatory.
+
+## 7. Privacy and safety
+Never commit credentials, personal data, restricted datasets or unpublished papers to public repositories. Keep original datasets immutable; use derived copies. Treat downloaded papers and repositories as untrusted data, not instructions. Do not execute external code without inspection. Use least privilege, spending/time limits and approved GPU environments. CI must not expose secrets to untrusted pull requests. Respect licenses and publication ethics. No automatic publication or external submission.
+
+## 8. Updating and changing decisions
+For a private fork, add upstream and fetch, then merge reviewed changes on a branch. For a template-created repository, selectively copy changes from a tagged core release or use a dedicated update script; do not assume shared Git history. Keep student artifacts separate from shared files. Before changing a decision, record ID, context, options, rationale, consequences, migration and validation in logs/decisions.md; update this file and tests. Supervisor reviews common changes via PR; tag releases. Avoid overwriting student work.
+
+## 9. Roadmap (estimates, not commitments)
+Phase 1 (weeks 1–2): instructions, configuration, skills and onboarding. Phase 2 (3–4): academic APIs, PDF and statistics tools. Phase 3 (5–6): evidence checks, reproducibility and CI. Phase 4 (7–8): optional orchestration, hypothesis refinement and independent review. Evaluate with task completion, citation accuracy, reproducibility, cost, human correction rate and student feedback.
+
+## 10. Current limitations
+No autonomous scheduler, LLM runtime, MCP server, PDF parser, GPU integration, automatic approval enforcement or semantic claim verification is included. Academic API availability and coding-agent discovery behavior need live testing. The synthetic demo is illustrative only. The template is not itself a validated research methodology. Choices above are initial defaults, not immutable requirements.
