@@ -284,6 +284,7 @@ experiments/           3, 4단계  실험 계획과 설정 파일
 src/                   3, 4단계  제안 방법과 베이스라인 코드
 results/               4, 5단계  실행 기록과 분석
 paper/                 6단계  원고와 검토 의견
+LICENSE                도구 라이선스 (문서는 LICENSE-DOCS.md)
 CHANGELOG.md           템플릿 변경 기록
 reports/               단계별 결과 보고서와 이전 버전
 logs/                  승인과 결정 기록
@@ -318,3 +319,18 @@ dashboard.html         직접 체크하는 진행 현황판
 - 설치 후 `.claude/`를 커밋하면 학생은 복제 직후부터 사용 가능
 - 규칙은 [AGENTS.md](AGENTS.md), 설계 근거와 변경 절차는 [Design.md](Design.md) 참고
 - Codex 등 다른 에이전트는 `.agents/skills/`를 사용. 자동 차단 장치는 Claude Code에서만 작동
+
+## License
+
+Copyright (c) 2026 Seonah Lee, SEALAB, Gyeongsang National University
+
+| 대상 | 라이선스 | 상업적 사용 |
+|---|---|---|
+| 도구, 스킬, 테스트, 예제, 설정, 빈 연구 양식 | [MIT](LICENSE) | 가능 |
+| 발표 자료, 공지문, README, 윤리 체크리스트, 설계 문서, 변경 기록 | [CC BY-NC 4.0](LICENSE-DOCS.md) | 불가 |
+| 학생이 작성한 논문, 데이터, 결과, 연구 코드 | 적용하지 않음 | 작성자가 결정 |
+
+- 수업과 연구에 자유롭게 사용 가능. 저작권과 출처 표시 필요
+- 이 템플릿으로 만든 저장소를 공개할 때는 연구 내용에 적용할 라이선스를 작성자가 따로 정해 표시
+- 인용한 논문, 연결한 저장소, 발표 자료에 포함된 글꼴은 각자의 조건을 따름
+- 자세한 범위: [LICENSE-DOCS.md](LICENSE-DOCS.md)

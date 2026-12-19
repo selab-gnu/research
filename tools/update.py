@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = "https://github.com/selab-gnu/research.git"
-SHARED = (".agents/", "tools/", "tests/", "examples/traceability/", ".github/")  # new files are added only here
+SHARED = ("LICENSE", ".agents/", "tools/", "tests/", "examples/traceability/", ".github/")  # new files are added only here
 GUIDES = {"AGENTS.md", "CLAUDE.md", "Design.md", "README.md", "README.en.md", "ETHICS.md", "ETHICS.en.md",
           "CHANGELOG.md", "pyproject.toml", ".gitignore"}
 NEVER = ("logs/", "reports/", "Claude outputs/", ".DS_Store")

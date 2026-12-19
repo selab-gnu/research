@@ -142,3 +142,15 @@ The methods draw on [academic-research-skills](https://github.com/Imbad0202/acad
 Claude Code is blocked from recording approvals, editing original data, run records or `references.bib`. The experiment runner refuses unapproved experiments, more runs than `max_runs`, and the test set before stage 4 is approved. It must ask before commits, pushes, installing outside code or reusing the test set. These rules reduce mistakes. They are not a security boundary, so keep sensitive data out of this folder.
 
 Rules for agents are in [AGENTS.md](AGENTS.md). Design reasons are in [Design.md](Design.md).
+
+## License
+
+Copyright (c) 2026 Seonah Lee, SEALAB, Gyeongsang National University
+
+| What | License | Commercial use |
+|---|---|---|
+| Tools, skills, tests, examples, settings, blank research templates | [MIT](LICENSE) | Allowed |
+| Slides, announcement, README, ethics checklist, design document, change log | [CC BY-NC 4.0](LICENSE-DOCS.md) | Not allowed |
+| Papers, data, results and research code written by students | Not covered | The authors decide |
+
+Teaching and research use is welcome with credit. Before you publish a project made from this template, choose and state a license for your own research. Details are in [LICENSE-DOCS.md](LICENSE-DOCS.md).
