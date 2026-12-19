@@ -15,6 +15,8 @@ English guide: [README.en.md](README.en.md)
 
 현재 위치와 다음 할 일 확인: `/research-status`
 
+**연구 윤리:** 시작 전과 단계를 마칠 때마다 [연구 윤리 체크리스트](ETHICS.md) 확인
+
 ## Setup
 
 ### 1. 준비물 (컴퓨터마다 한 번)
@@ -64,6 +66,8 @@ python -m unittest discover -s tests   # 설치 확인
 ### 4. 연구 정보 입력
 
 `research.yaml`에 연구 제목, 이름, 목적, 키워드, 목표 학회 입력
+
+첫 실행 전에 [연구 윤리 체크리스트](ETHICS.md)의 "시작하기 전에" 항목 확인. Claude Code가 폴더의 파일을 외부 서버로 전송하므로, 넣어도 되는 자료를 지도교수와 먼저 합의
 
 ### 5. 첫 실행
 
@@ -248,6 +252,7 @@ claude
 - `check_paper.py` 오류 없음
 - 목표 학회의 최신 정책에 맞춘 AI 사용 공개 문구 포함
 - 저자 모두가 내용을 설명 가능
+- [연구 윤리 체크리스트](ETHICS.md)의 모든 항목 확인
 
 **참고 저장소:** [AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-research-SKILLs)
 
