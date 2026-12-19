@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEALAB · 연구 진행 현황</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182944;font:15px/1.55 system-ui,sans-serif}main,header{max-width:1180px;margin:auto;padding:0 24px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding-block:22px}b{letter-spacing:1px}b i{display:inline-block;width:16px;height:16px;background:#2464df;border-radius:50% 50% 0 50%;margin-right:9px}button{font:inherit;font-size:13px;font-weight:600;color:inherit;cursor:pointer;border:1px solid #d9dfeb;background:white;padding:8px 13px;border-radius:9px}button:hover{background:#e1edff}button.primary{background:#205cdc;color:white;border-color:transparent}section{background:#11284a;color:white;border-radius:22px;padding:32px 36px;display:flex;align-items:center;gap:34px;position:relative;overflow:hidden}section:after{content:'';position:absolute;right:-90px;top:-170px;width:400px;height:400px;border:1px solid #ffffff14;border-radius:50%;box-shadow:0 0 0 35px #ffffff05,0 0 0 70px #ffffff05;pointer-events:none}#ring{flex:none;width:152px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}#ring div{width:132px;aspect-ratio:1;border-radius:50%;background:#11284a;display:grid;place-content:center;text-align:center;color:#bfcee5;font-size:13px}strong{font-size:37px;color:white;line-height:1.3}#title{font:bold clamp(19px,2vw,28px) system-ui;width:100%;background:transparent;border:0;color:white;padding:0;margin:6px 0 12px}small{color:#62738a;font-size:13px}section small{color:#a9c0e1}#next{color:#81edda;margin-right:12px;font-weight:700}h1{font-size:21px;margin:28px 0 16px}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}article{background:white;border:1px solid #dee4ed;border-radius:17px;padding:21px;min-width:0}h2{font-size:18px;margin:0}em{display:inline-block;font:700 13px system-ui;color:#215bd4;background:#eaf1ff;border-radius:9px;padding:8px;margin-right:10px}output{font-size:12px;color:#586980;background:#f0f3f7;padding:4px 10px;border-radius:20px}output.active{background:#e6f0ff;color:#1953c0}output.done{background:#dcf8ee;color:#06634d}progress{width:100%;height:7px;border:none;appearance:none;margin:12px 0 4px;background:#e9edf4;border-radius:8px;overflow:hidden}progress::-webkit-progress-bar{background:#e9edf4}progress::-webkit-progress-value{background:#3373ea}label{display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;font-size:14px}input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#2361dc}label:has(:checked){color:#657890;text-decoration:line-through}details{border-top:1px solid #edf0f5;margin-top:12px;padding-top:12px;color:#516681;font-size:13px}summary{cursor:pointer}textarea{width:100%;margin-top:10px;font:inherit;border:1px solid #ccd7e5;border-radius:8px;padding:9px}footer{padding:20px 0 36px;color:#61728b;font-size:13px}#notice{color:#a43a18}
+@media(max-width:940px){#grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){main,header{padding-inline:14px}#grid{grid-template-columns:1fr}section{flex-direction:column;gap:16px;padding:22px}header{flex-wrap:wrap}nav{gap:5px}button{padding:7px}h1{font-size:18px}}
+</style>
+<header><b><i></i>SEALAB</b><nav><button id="load">불러오기</button><button class="primary" id="save">JSON 내보내기 ↓</button><input hidden type="file" id="file" accept=".json"></nav></header>
+<main>
+<section><div id="ring"><div><strong id="percent"></strong>전체 진행률</div></div>
+<div style="flex:1;width:100%;min-width:0"><small id="count"></small><input id="title" aria-label="연구 제목 수정" maxlength="150"><div aria-live="polite"><span id="next">다음 할 일</span><span id="task"></span></div></div></section>
+<div class="row"><h1>단계별 진행 현황</h1><small id="status"></small></div>
+<div id="notice" role="alert"></div><div id="grid"></div>
+<footer>각 항목의 비중은 동일합니다. 제목과 메모를 수정할 수 있습니다. 브라우저 데이터 삭제 전 JSON으로 백업하세요. 체크 기록은 공식 승인과 별개입니다.</footer>
+</main>
+<script>
+const steps=[
+ ['문헌조사','검색어와 선정 기준 정하기','핵심 논문 검토 및 서지정보 확인','선행연구의 한계와 연구 공백 정리','literature/related-work.md'],
+ ['연구질문','연구 목적과 범위 정하기','검증 가능한 연구질문 작성','지도교수 검토 및 승인 기록','research/plan.md'],
+ ['방법설계','데이터와 비교 방법 선정','평가 지표와 분석 절차 정의','실험 계획 검토 및 승인 기록','experiments/protocol.md'],
+ ['실험실행','실험 환경과 난수 시드 기록','기준 모델과 제안 방법 실행','원본 결과와 실행 로그 보관','results/'],
+ ['분석','데이터 품질과 이상치 확인','연구질문별 결과와 불확실성 분석','반대 근거와 타당성 위협 검토','results/analysis.md'],
+ ['논문 집필','목차 구성 및 초안 작성','주장별 근거와 인용 대조','피드백 반영 및 최종 원고 검토','paper/manuscript.tex']
+]
+const el=id=>document.getElementById(id), key='sealab-progress-v1:'+location.pathname
+let state={version:1,title:'AI-based Software Traceability Recovery',checks:Array(18).fill(false),notes:Array(6).fill('')}
+function parse(raw){
+ const x=JSON.parse(raw)
+ if(x?.version!==1||typeof x.title!=='string'||x.title.length>150||
+ !Array.isArray(x.checks)||x.checks.length!==18||!x.checks.every(v=>typeof v==='boolean')||
+ !Array.isArray(x.notes)||x.notes.length!==6||!x.notes.every(v=>typeof v==='string'&&v.length<=5000))throw Error()
+ return {version:1,title:x.title,checks:x.checks,notes:x.notes}
+}
+let writable=true
+try{const raw=localStorage.getItem(key);if(raw)state=parse(raw)}
+catch{writable=false;el('notice').textContent='기존 기록을 읽을 수 없어 자동 저장을 중지했습니다. JSON으로 백업하세요.'}
+function update(){
+ const n=state.checks.filter(Boolean).length,p=Math.round(n/18*100),i=state.checks.indexOf(false)
+ el('percent').textContent=p+'%'
+ el('ring').style.background='conic-gradient(#61e4cd '+p+'%,#30486b 0)'
+ let done=0
+ document.querySelectorAll('article').forEach((card,j)=>{
+ const k=state.checks.slice(j*3,j*3+3).filter(Boolean).length
+ if(k===3)done++
+ const badge=card.querySelector('output')
+ badge.textContent=['시작 전','진행 중','진행 중','완료'][k]+' · '+k+'/3'
+ badge.className=k===3?'done':k?'active':''
+ card.querySelector('progress').value=k
+ card.querySelector('summary').textContent=state.notes[j].trim()?'메모 있음 · 자료 경로':'메모 및 자료 경로'
+ })
+ el('count').textContent='완료 단계 '+done+' / 6　 ·　완료 항목 '+n+' / 18'
+ el('task').textContent=i<0?'모든 항목을 완료했습니다.':steps[Math.floor(i/3)][0]+' › '+steps[Math.floor(i/3)][1+i%3]
+}
+function persist(){
+ update()
+ try{if(!writable)throw Error();localStorage.setItem(key,JSON.stringify(state));el('status').textContent='브라우저에 저장됨'}
+ catch{el('status').textContent='저장 실패 · JSON 백업 필요'}
+}
+function render(){
+ el('title').value=state.title
+ el('grid').replaceChildren()
+ steps.forEach(([name,a,b,c,path],j)=>{
+ const card=document.createElement('article')
+ card.innerHTML='<div class="row"><h2><em>0'+(j+1)+'</em>'+name+'</h2><output></output></div><progress max="3" aria-label="'+name+'"></progress>'
+ ;[a,b,c].forEach((text,k)=>{
+ const label=document.createElement('label'),box=document.createElement('input'),i=j*3+k
+ box.type='checkbox';box.checked=state.checks[i]
+ box.onchange=()=>{state.checks[i]=box.checked;persist()}
+ label.append(box,text);card.append(label)
+ })
+ card.insertAdjacentHTML('beforeend','<details><summary></summary><textarea maxlength="5000" rows="3" placeholder="결정 사항, 장애물, 다음 일정" aria-label="'+name+' 메모"></textarea><code>'+path+'</code></details>')
+ const note=card.querySelector('textarea')
+ note.value=state.notes[j];note.oninput=()=>{state.notes[j]=note.value;persist()}
+ el('grid').append(card)
+ })
+ update()
+}
+el('title').oninput=e=>{state.title=e.target.value;persist()}
+el('load').onclick=()=>el('file').click()
+el('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ try{
+ const next=parse(await file.text())
+ if(!confirm('현재 제목, 체크 기록과 메모를 파일 내용으로 교체할까요?'))return
+ state=next;writable=true;el('notice').textContent='';render();persist()
+ }catch{alert('올바른 연구 진행 기록 JSON 파일을 선택하세요.')}
+}
+el('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}))
+ a.download='research-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('status').textContent='이 브라우저에 자동 저장'
+render()
+</script></html>

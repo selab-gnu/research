@@ -24,3 +24,11 @@ After upgrading, rerun `python -m pip install -e .` in the virtual environment.
 2. Compare the report with the original pages. Heading and DOI detection are heuristic. Columns, tables, image-only pages and unusual DOI characters can be missed. Use OCR separately for scans. A failed file yields a nonzero exit after processing the others.
 3. Run `python tools/literature.py add 10.1234/example` replacing the example with the paper's DOI. Only this step contacts Crossref and sends the DOI. Check title, authors, year, venue and DOI against the paper. Type `yes` to append to `literature/references.bib`. Other responses cancel. Imports check literal braced or quoted DOI fields and generated keys. Review BibTeX macros and complex names manually. Run imports one at a time.
 4. Record page-specific findings, limitations and the citation key in `literature/related-work.md`. Metadata alone cannot substantiate findings.
+
+## Research dashboard
+
+Open [dashboard.html](dashboard.html) locally in a browser. On macOS run `open dashboard.html` from the repository. No server is needed. Click the project title to edit it. Expand each card for notes and suggested artifact paths.
+
+Track literature review, research questions, method design, experiment execution, analysis and manuscript writing. Each of the 18 checkboxes has equal weight. The first unchecked item is suggested next. Progress is self-reported and independent of evidence validation and approvals.
+
+Changes stay in browser storage for this file path. Local file storage varies by browser. Use **JSON 내보내기** to back up before moving the file or changing browsers and **불러오기** to restore. Keep exports private. The dashboard does not read repository files or sync with collaborators.
