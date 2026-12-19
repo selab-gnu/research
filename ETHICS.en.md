@@ -11,26 +11,27 @@ A list for students to check themselves when they do research with AI. Korean: [
 ## Before you start
 
 - [ ] I read the AI policies of my institution, funder and target venue, and wrote the date in `logs/decisions.md`.
-- [ ] I read the caution table below, decided what to give to AI, and recorded my reasons in `logs/decisions.md`.
-- [ ] I checked whether the work involves a security project, technology awaiting a patent or private company material. If so, I checked that my institution has approved the tool.
+- [ ] I read the warning below and will avoid entering material that is not public. If I do enter it, I record why in `logs/decisions.md`.
+- [ ] I checked whether I have personal data, material from a company or technology I plan to patent.
 - [ ] If people take part (surveys, interviews, user studies), I checked before starting whether IRB review is needed.
 - [ ] My repository is private.
 
-> **Caution:** Claude Code reads files in this folder and sends them to an outside server. The MSIT guide asks researchers to check that they have not uploaded unpublished or raw data to commercial AI. Read the risks in the table below and decide before you put material in this folder.
+### ⚠️ Before you give anything to AI
 
-### Material that needs care before you give it to AI
+> **⚠️ Warning: avoid giving AI material that is not public**
+>
+> - Claude Code reads files in this folder and sends them to an outside server. **Material is hard to take back once it has been entered.**
+> - The MSIT guide also asks researchers to check that they have not uploaded unpublished or raw data to commercial AI.
+> - Enter it only when you really need to, and only the part you need. The final decision and responsibility are yours.
 
-You decide, after checking the risks. Material is hard to take back once it has been entered.
-
-| Material | Caution | Check before you enter it |
+| Material | Guidance | Check before you enter it |
 |---|---|---|
-| Public data, public code, published papers | Low | Licenses and terms of use |
-| Unpublished results and manuscripts | ⚠️ Risk of leaks. The government guide asks about this | Is it really needed? Would a part or a summary be enough? Do co-authors agree? |
-| Personal data, private company material, technology awaiting a patent, security projects | ⚠️⚠️ May cause legal, contract or patent problems | Do the law, contract, consent form and project rules allow it? Is it de-identified? |
+| Public data, public code, published papers | Fine to use | Licenses and terms of use |
+| Unpublished results and manuscripts | ⚠️ **Avoid if you can** | Is it really needed? Would a part, a summary or made-up data do? Do co-authors agree? |
+| Personal data, material from a company, technology you plan to patent | ⚠️⚠️ **Do not enter by default** | Is there truly no other way? Is it de-identified? Does it fit the consent form or agreement? |
 
-- If the law, a contract or your institution forbids it, follow that rule. It is not a personal choice.
 - If you are unsure, do not enter it. Talk to your supervisor.
-- Record your decision and reasons in `logs/decisions.md`.
+- If you enter material that is not public, record what, why and when in `logs/decisions.md`.
 
 ## 1. Literature review
 
